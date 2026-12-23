@@ -33,6 +33,12 @@ export function luminance(hex: string) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+/** WCAG contrast between two colours, 1–21. */
+export function contrast(a: string, b: string) {
+    const [x, y] = [luminance(a), luminance(b)]
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
 /** White or ink — whichever reads better on `bg`. */
 export const contrastOn = (bg: string) => (luminance(bg) > 0.42 ? INK : PAPER)
 

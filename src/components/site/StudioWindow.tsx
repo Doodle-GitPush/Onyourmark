@@ -8,7 +8,7 @@ import { Slide } from '@/components/deck/Slide'
 import { Dissolve, DissolveSwitch } from '@/components/dither/Dissolve'
 import { BG_MOTION, MOTION_PRESETS, accentOf, primaryOf } from '@/lib/brand'
 import { cmykLabel, rgbLabel } from '@/lib/color'
-import { pageLabel } from '@/lib/deck'
+import { PageTemplate, pageLabel } from '@/lib/deck'
 import { ditherFill } from '@/lib/dither'
 import { PAIRINGS, loadFont } from '@/lib/fonts'
 import { MOTION_LABELS } from '@/lib/shaders'
@@ -18,7 +18,7 @@ import { DECK_ORDER, PALETTES, demoBrand, demoPage, useCycle } from './demo'
 
 export const STAGES = [
     { id: 'import', name: 'Import', title: 'Drop in the logo', body: 'Any SVG export works. OnYourMark cleans up the file and reads the colours out of it.' },
-    { id: 'pages', name: 'Pages', title: 'Get nine pages back', body: 'Cover, logo, variations, clear space, colour, typography, motion, 3D and story. Keep the ones this client needs.' },
+    { id: 'pages', name: 'Pages', title: 'Get twenty pages back', body: 'Construction, colourways, misuse, patterns, mockups and more, all worked out from the logo. Keep the ones this client needs.' },
     { id: 'edit', name: 'Edit', title: 'Click a line to rewrite it', body: 'Text is edited on the page itself. Add, duplicate, reorder or remove pages, and undo when you change your mind.' },
     { id: 'colour', name: 'Colour', title: 'Change a colour once', body: 'The palette lives in one place. Every page, swatch and colour code follows it.' },
     { id: 'type', name: 'Type', title: 'Set the typefaces once, too', body: 'Start from six pairings, or bring one across from JustMyType.' },
@@ -30,8 +30,11 @@ type StageId = (typeof STAGES)[number]['id']
 type Tab = 'Logo' | 'Colours' | 'Type' | 'Motion'
 
 const TAB_FOR: Record<StageId, Tab> = { import: 'Logo', pages: 'Logo', edit: 'Logo', colour: 'Colours', type: 'Type', motion: 'Motion', present: 'Logo' }
+const pageNo = (t: PageTemplate) => DECK_ORDER.indexOf(t)
 /** Which page the rail and status bar point at. */
-const PAGE_FOR: Record<StageId, number> = { import: 0, pages: 0, edit: 8, colour: 4, type: 5, motion: 6, present: 0 }
+const PAGE_FOR: Record<StageId, number> = { import: 0, pages: 0, edit: pageNo('story'), colour: pageNo('palette'), type: pageNo('type'), motion: pageNo('motion'), present: 0 }
+/** What gets shown while presenting. */
+const SHOW = (['cover', 'construction', 'colorways', 'inuse', 'pattern', 'wall', 'app', 'closing'] as const).map(pageNo)
 
 type View = 'cover' | 'grid' | 'edit' | 'type' | 'motion'
 const VIEW_FOR: Record<StageId, View> = { import: 'cover', pages: 'grid', edit: 'edit', colour: 'grid', type: 'type', motion: 'motion', present: 'cover' }
@@ -118,7 +121,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
 
     const line = useTypewriter(live && id === 'edit')
     const presenting = id === 'present'
-    const slide = useCycle(pages.length, 1800, live && presenting)
+    const slide = SHOW[useCycle(SHOW.length, 1800, live && presenting)]
     const current = PAGE_FOR[id]
     const slideAt = (i: number, mode: 'thumb' | 'display' = 'thumb') => <Slide page={pages[i]} brand={brand} index={i} mode={mode} active={live} entered />
 
@@ -141,7 +144,9 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
 
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 {/* Pages */}
-                <div className="hidden w-[124px] shrink-0 flex-col gap-2 overflow-hidden border-r border-black/15 p-3 lg:flex">
+                <div className="hidden w-[124px] shrink-0 overflow-hidden border-r border-black/15 p-3 lg:block">
+                    {/* Scrolled so the current page sits near the top third. */}
+                    <div className="flex flex-col gap-2 transition-transform duration-500 ease-out" style={{ transform: `translateY(${-Math.max(0, current - 2) * 64}px)` }}>
                     {pages.map((p, i) => (
                         <div key={p.kind + i} className="relative">
                             <span className="absolute inset-0 rounded-[3px] border border-dashed border-black/20" />
@@ -150,6 +155,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                             </Dissolve>
                         </div>
                     ))}
+                    </div>
                 </div>
 
                 {/* Canvas */}
@@ -170,9 +176,9 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                                 )}
                                 {view === 'grid' && (
                                     <Fit inset={36}>
-                                        <div className="grid grid-cols-3 gap-[1.6%]">
+                                        <div className="grid grid-cols-5 gap-[1.2%]">
                                             {pages.map((p, i) => (
-                                                <Dissolve key={p.kind + i} delay={0.1 + i * 0.06} duration={0.4} cell={4} className="overflow-hidden rounded-[3px] outline outline-1 outline-black/15">
+                                                <Dissolve key={p.kind + i} delay={0.1 + i * 0.035} duration={0.35} cell={3} className="overflow-hidden rounded-[3px] outline outline-1 outline-black/15">
                                                     {slideAt(i)}
                                                 </Dissolve>
                                             ))}
@@ -182,7 +188,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                                 {view === 'edit' && (
                                     <Fit>
                                         <div className="relative overflow-hidden rounded-[3px] outline outline-1 outline-black/20">
-                                            <Slide page={{ ...pages[8], title: `${line}▏` }} brand={brand} index={8} mode="display" active={live} entered />
+                                            <Slide page={{ ...pages[current], title: `${line}▏` }} brand={brand} index={current} mode="display" active={live} entered />
                                         </div>
                                     </Fit>
                                 )}
@@ -191,14 +197,14 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                                         <DissolveSwitch id={pairing} duration={0.35} className="relative aspect-video overflow-hidden rounded-[3px] outline outline-1 outline-black/20" layerClassName="absolute inset-0 bg-white">
                                             {(i) => {
                                                 const b = demoBrand({ palette, pairing: i })
-                                                return <Slide page={demoPage(b, 'type')} brand={b} index={5} mode="display" active={live} entered />
+                                                return <Slide page={demoPage(b, 'type')} brand={b} index={pageNo('type')} mode="display" active={live} entered />
                                             }}
                                         </DissolveSwitch>
                                     </Fit>
                                 )}
                                 {view === 'motion' && (
                                     <Fit>
-                                        <div className="overflow-hidden rounded-[3px]">{slideAt(6, 'display')}</div>
+                                        <div className="overflow-hidden rounded-[3px]">{slideAt(pageNo('motion'), 'display')}</div>
                                     </Fit>
                                 )}
                             </div>
@@ -280,7 +286,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
             </div>
 
             <div className="flex h-7 shrink-0 items-center justify-between border-t border-black/15 px-3 font-mono text-[10.5px] text-neutral-600">
-                <span>{stage === 0 && !landed ? 'Waiting for a file' : `Page ${current + 1} of 9, ${pageLabel(pages[current]).toLowerCase()}`}</span>
+                <span>{stage === 0 && !landed ? 'Waiting for a file' : `Page ${current + 1} of ${pages.length}, ${pageLabel(pages[current]).toLowerCase()}`}</span>
                 <span className="hidden sm:block">1920 × 1080</span>
             </div>
 
@@ -288,10 +294,10 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
             <Dissolve show={presenting} cell={8} duration={0.6} className="absolute inset-0 z-10 bg-black">
                 <Fit inset={0}>
                     <DissolveSwitch id={slide} cell={6} duration={0.4} className="relative aspect-video" layerClassName="absolute inset-0 bg-white">
-                        {(i) => slideAt(i, i === 7 ? 'thumb' : 'display')}
+                        {(i) => slideAt(i, 'display')}
                     </DissolveSwitch>
                 </Fit>
-                <span className="absolute bottom-3 right-3 rounded bg-black px-2 py-1 font-mono text-[11px] text-white">{slide + 1} / 9</span>
+                <span className="absolute bottom-3 right-3 rounded bg-black px-2 py-1 font-mono text-[11px] text-white">{slide + 1} / {pages.length}</span>
             </Dissolve>
         </div>
     )

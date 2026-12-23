@@ -21,8 +21,10 @@ const JMT = 'https://github.com/Doodle-GitPush/justmytype'
 // ── What's inside ──────────────────────────────────────────
 
 const INSIDE: { name: string; body: React.ReactNode; page: PageTemplate }[] = [
-    { name: 'Logo', page: 'variations', body: 'One-colour versions on every background, clear space and minimum sizes, worked out from your file.' },
-    { name: 'Colour', page: 'palette', body: 'Up to six colours, listed in HEX, RGB and CMYK.' },
+    { name: 'Construction', page: 'construction', body: 'The real anchor points, handles and keylines, read out of your SVG. Clear space, sizes and misuse follow from it.' },
+    { name: 'Colourways', page: 'colorways', body: 'Twelve combinations of your colours, each with its contrast ratio. Pairs nobody could see are left out.' },
+    { name: 'Mockups', page: 'inuse', body: 'A business card, a shirt, screens, a mug and a letterhead, painted in your colours with the light kept as it was. Then a whole wall.' },
+    { name: 'Colour', page: 'palette', body: 'Up to six colours, listed in HEX, RGB and CMYK. Change one and the shirt changes too.' },
     { name: 'Typography', page: 'type', body: <>Six pairings to start from, or any of about 1,900 Google Fonts through <a href={JMT} target="_blank" rel="noopener noreferrer" className="dlink text-black">JustMyType</a>.</> },
     { name: 'Motion', page: 'motion', body: 'Five moving backgrounds in your colours, dithered or smooth. More are coming from SkidLab.' },
     { name: '3D', page: 'three', body: 'Your logo as an object in chrome, glass, gold, matte or holographic, with its own lighting desk.' },

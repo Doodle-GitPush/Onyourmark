@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useInView } from 'motion/react'
 import { ArrowDown, ArrowUp, Box, Contrast, Copy, Palette, Plus, Sparkles, Trash2, Type } from 'lucide-react'
 import { BG_INK, BG_MOTION, BG_PAPER, Bg, Brand, accentOf, primaryOf } from '@/lib/brand'
 import { INK, PAPER } from '@/lib/color'
-import { Page, PageTemplate, allowsMotion, hasBg, isPresentable, pageLabel } from '@/lib/deck'
+import { Page, PageTemplate, allowsMotion, hasBg, hasSize, isPresentable, missingTemplates, pageLabel } from '@/lib/deck'
 import type { DeckActions } from '@/lib/useDeck'
 import { ditherFill } from '@/lib/dither'
 import { cn } from '@/lib/utils'
@@ -31,6 +31,8 @@ interface DeckEditorProps {
     onOpen: (target: Panel | 'studio') => void
     onRemove: (page: Page) => void
     onAdd: (template: PageTemplate, index: number) => void
+    /** Adds every kind of page a full deck has and this one doesn't. */
+    onComplete: () => void
     onRewrite: () => void
     rewriting: boolean
 }
@@ -96,7 +98,7 @@ const TextButton = ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButto
     </button>
 )
 
-interface BlockProps extends Omit<DeckEditorProps, 'pages' | 'activeId' | 'onActive' | 'onAdd'> {
+interface BlockProps extends Omit<DeckEditorProps, 'pages' | 'activeId' | 'onActive' | 'onAdd' | 'onComplete'> {
     page: Page
     index: number
     count: number
@@ -143,14 +145,14 @@ function SlideBlock({ page, index, count, brand, deck, isActive, scrollRoot, onO
                             </IconButton>
                         </>
                     )}
-                    {page.kind === 'logo' && (
+                    {hasSize(page.kind) && (
                         <input
                             type="range"
                             aria-label="Logo size"
                             title="Logo size"
                             min={10}
                             max={70}
-                            value={page.logoSize ?? 30}
+                            value={page.logoSize ?? (page.kind === 'logo' ? 30 : 40)}
                             onChange={(e) => patch({ logoSize: Number(e.target.value) })}
                             className="thin-range w-16 mx-1.5 hidden sm:block"
                         />
@@ -164,7 +166,7 @@ function SlideBlock({ page, index, count, brand, deck, isActive, scrollRoot, onO
                             </TextButton>
                         </>
                     )}
-                    {page.kind === 'palette' && <TextButton onClick={() => onOpen('colors')}><Palette size={12} />Edit colours</TextButton>}
+                    {(page.kind === 'palette' || page.kind === 'colorways') && <TextButton onClick={() => onOpen('colors')}><Palette size={12} />Edit colours</TextButton>}
                     {page.kind === 'type' && <TextButton onClick={() => onOpen('type')}><Type size={12} />{brand.type ? 'Change fonts' : 'Choose fonts'}</TextButton>}
                     {page.kind === 'three' && <TextButton onClick={() => onOpen('studio')}><Box size={12} />Open 3D studio</TextButton>}
                     {page.bg === BG_MOTION && allowsMotion(page.kind) && <TextButton onClick={() => onOpen('motion')}>Motion</TextButton>}
@@ -243,8 +245,9 @@ function Inserter({ onAdd, always }: { onAdd: (template: PageTemplate) => void; 
 }
 
 /** The deck itself: every page stacked in one scrolling column. */
-export function DeckEditor({ brand, pages, deck, activeId, onActive, onAdd, ...rest }: DeckEditorProps) {
+export function DeckEditor({ brand, pages, deck, activeId, onActive, onAdd, onComplete, ...rest }: DeckEditorProps) {
     const scrollRef = useRef<HTMLDivElement>(null)
+    const missing = missingTemplates(pages).length
 
     // The page nearest the middle of the viewport is the "active" one —
     // it gets the toolbar and lights up in the rail.
@@ -314,6 +317,13 @@ export function DeckEditor({ brand, pages, deck, activeId, onActive, onAdd, ...r
                     ))}
                 </AnimatePresence>
                 <Inserter always onAdd={(t) => onAdd(t, pages.length)} />
+                {missing > 0 && (
+                    <div className="-mt-4 text-center">
+                        <button type="button" onClick={onComplete} className="btn">
+                            {missing === 1 ? 'Add the page this deck is missing' : `Add the ${missing} pages this deck is missing`}
+                        </button>
+                    </div>
+                )}
             </div>
         </motion.div>
     )

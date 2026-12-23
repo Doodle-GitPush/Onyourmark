@@ -17,7 +17,7 @@ import { SceneEnvContext } from "@/components/deck/Slide"
 import { SPRING } from "@/components/deck/ui"
 import { Wordmark } from "@/components/Mark"
 import { LogoInsight, LogoMaterial, primaryOf } from "@/lib/brand"
-import { Page, PageTemplate, isPresentable, pageLabel } from "@/lib/deck"
+import { Page, PageTemplate, completeDeck, isPresentable, missingTemplates, pageLabel } from "@/lib/deck"
 import { SAMPLE_SVG, prepareSvg, rasterize } from "@/lib/svg"
 import { ditherFill } from "@/lib/dither"
 import { useDeck } from "@/lib/useDeck"
@@ -167,6 +167,13 @@ export default function Home() {
     setTimeout(() => scrollToPage(id), 80)
   }, [actions])
 
+  const complete = useCallback(() => {
+    if (!brand) return
+    const added = missingTemplates(pages).length
+    actions.setPages(completeDeck(pages, brand))
+    notify(`${added} ${added === 1 ? 'page' : 'pages'} added`, { label: 'Undo', run: () => actions.setPages(pages) })
+  }, [brand, pages, actions, notify])
+
   const removePage = useCallback((page: Page) => {
     const index = pages.findIndex((p) => p.id === page.id)
     actions.removePage(page.id)
@@ -273,6 +280,7 @@ export default function Home() {
               onOpen={openPanel}
               onRemove={removePage}
               onAdd={addPage}
+              onComplete={complete}
               onRewrite={rewrite}
               rewriting={rewriting}
             />

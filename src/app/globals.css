@@ -197,6 +197,36 @@
   transition: none;
 }
 
+/* The construction drawing: outlines trace themselves, then the points
+   land on them. */
+.slide .trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(0.6, 0, 0.2, 1) 0.15s;
+}
+
+.slide .points {
+  opacity: 0;
+  transition: opacity 0.3s linear 1.35s;
+}
+
+.slide[data-in="true"] .trace {
+  stroke-dashoffset: 0;
+}
+
+.slide[data-in="true"] .points {
+  opacity: 1;
+}
+
+.slide[data-static] .trace {
+  stroke-dasharray: none;
+  transition: none;
+}
+
+.slide[data-static] .points {
+  transition: none;
+}
+
 /* Text edited in place on a slide. */
 .slide .editable {
   cursor: text;

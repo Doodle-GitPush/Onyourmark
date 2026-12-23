@@ -6,6 +6,7 @@ import { jsPDF } from 'jspdf'
 import type { Brand } from '@/lib/brand'
 import type { Page } from '@/lib/deck'
 import { whenFontReady } from '@/lib/fonts'
+import { mockupsSettled } from '@/lib/mockups'
 import { Slide } from './Slide'
 
 const W = 1920
@@ -71,6 +72,10 @@ export function PdfExporter({ onProgress, onDone, ...props }: PdfExporterProps) 
             if (page.kind === 'three' && ready.current.id !== page.id) {
                 await Promise.race([new Promise<void>((resolve) => { ready.current.notify = resolve }), wait(THREE_TIMEOUT)])
             }
+            // Photographs are painted off to the side; let them finish.
+            await wait(20)
+            await mockupsSettled()
+            await nextFrame()
             await wait(settleTime(page))
             if (cancelled) return
 

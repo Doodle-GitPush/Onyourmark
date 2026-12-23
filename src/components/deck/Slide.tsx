@@ -3,89 +3,25 @@
 import React, { createContext, useContext, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import {
-    BG_MOTION, Brand, FontSpec, accentOf, featureSettings, fgFor, primaryOf, resolveBg, variationSettings,
+    BG_MOTION, Brand, FontSpec, accentOf, fgFor, primaryOf, resolveBg,
 } from '@/lib/brand'
 import { INK, PAPER, alpha, cmykLabel, contrastOn, luminance, rgbLabel } from '@/lib/color'
 import { Page, pageLabel } from '@/lib/deck'
 import { loadFont } from '@/lib/fonts'
-import { logoUrl, svgAspect } from '@/lib/svg'
+import { svgAspect } from '@/lib/svg'
 import { DEFAULT_SCENE_ENV, SceneEnv } from '@/components/Logo3DViewer'
 import { Editable } from './Editable'
 import { MotionStill, ShaderCanvas } from './ShaderCanvas'
+import { AppIcon, Closing, Colorways, Construction, Crop, InUse, Misuse, Pattern, Sizes, Social, Wall } from './logoPages'
+import { Ctx, Label, Logo, SLIDE_H, SlideMode, SlideProps, UI_FONT, face, fitLogo, isLive, rise, u } from './slideKit'
 
 // three.js is most of the bundle — only fetched once a 3D page is on screen.
 const Logo3DViewer = dynamic(() => import('@/components/Logo3DViewer').then((m) => m.Logo3DViewer), { ssr: false })
 
+export type { SlideMode, SlideProps } from './slideKit'
+
 /** The 3D studio's live settings, so a deck's 3D page matches it. */
 export const SceneEnvContext = createContext<SceneEnv>(DEFAULT_SCENE_ENV)
-
-/**
- * - `edit`: in the deck editor — text is editable, entrances play.
- * - `present`: full screen — live, not editable; the 3D mark can be orbited.
- * - `display`: a showcase on the website — live, but hands-off, so it
- *   never captures the page's scroll.
- * - `thumb`: tiny and static — no WebGL, no transitions.
- * - `export`: static at full resolution, with one real shader/3D frame.
- */
-export type SlideMode = 'edit' | 'present' | 'display' | 'thumb' | 'export'
-
-/** Shaders and the 3D mark run in an export, and on screen in any mode but
- *  a thumbnail. */
-const isLive = (mode: SlideMode, active: boolean) => mode === 'export' || (mode !== 'thumb' && active)
-
-export interface SlideProps {
-    page: Page
-    brand: Brand
-    /** Position in the deck, for the page number. */
-    index: number
-    mode: SlideMode
-    /** On screen: run anything live (shaders, 3D). */
-    active?: boolean
-    /** Has been on screen: play the entrance. Defaults to `active`. */
-    entered?: boolean
-    /** The story is being rewritten by the AI. */
-    busy?: boolean
-    onPage?: (patch: Partial<Page>) => void
-    onBrand?: (patch: Partial<Brand>) => void
-    /** Jump to the control that edits what was clicked. */
-    onOpen?: (panel: 'colors' | 'type' | 'studio') => void
-    /** Export only: the page's WebGL content has finished drawing. */
-    onReady?: () => void
-}
-
-/** Everything on a slide is sized in `cqw` — percent of the slide's own
- *  width — so the same markup is a thumbnail, an editor page, a
- *  full-screen slide and a 1920px export without any scaling maths. */
-const u = (n: number) => `${n}cqw`
-
-const SLIDE_H = 56.25
-
-const UI_FONT = 'var(--font-ui-sans), system-ui, sans-serif'
-
-function face(spec: FontSpec | undefined, fallbackWeight: number): React.CSSProperties {
-    if (!spec) return { fontFamily: UI_FONT, fontWeight: fallbackWeight }
-    return {
-        fontFamily: `"${spec.family}", ${UI_FONT}`,
-        fontWeight: spec.weight,
-        fontVariationSettings: variationSettings(spec),
-        fontFeatureSettings: featureSettings(spec),
-    }
-}
-
-const rise = (i: number): React.CSSProperties => ({ ['--i' as string]: i })
-
-/** Width/height (in cqw) for the logo fitted inside a box. */
-function fitLogo(aspect: number, maxW: number, maxH: number) {
-    const w = Math.min(maxW, maxH * aspect)
-    return { width: u(w), height: u(w / aspect), w, h: w / aspect }
-}
-
-function Logo({ svg, mono, style, className }: { svg: string; mono?: string; style?: React.CSSProperties; className?: string }) {
-    return (
-        // eslint-disable-next-line @next/next/no-img-element -- an inline SVG data URL; nothing for next/image to optimise
-        <img src={logoUrl(svg, mono)} alt="" draggable={false} className={className} style={{ objectFit: 'contain', display: 'block', ...style }} />
-    )
-}
 
 /** The brand's moving background, at whatever fidelity the mode calls for. */
 function MotionLayer({ brand, mode, active }: { brand: Brand; mode: SlideMode; active: boolean }) {
@@ -96,21 +32,6 @@ function MotionLayer({ brand, mode, active }: { brand: Brand; mode: SlideMode; a
     if (!isLive(mode, active)) return <MotionStill className="absolute inset-0" preset={preset} a={a} b={b} texture={texture} />
     return <ShaderCanvas className="absolute inset-0" preset={preset} a={a} b={b} speed={speed} texture={texture} still={mode === 'export'} />
 }
-
-/** The quiet header most content pages share: section name, page number. */
-function Label({ children, index, color }: { children: React.ReactNode; index: number; color: string }) {
-    return (
-        <div
-            className="absolute flex justify-between uppercase rise"
-            style={{ left: u(5), right: u(5), top: u(4), fontSize: u(0.85), letterSpacing: '0.14em', color: alpha(color, 0.5), fontFamily: UI_FONT, fontWeight: 500, ...rise(0) }}
-        >
-            <span>{children}</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{String(index + 1).padStart(2, '0')}</span>
-        </div>
-    )
-}
-
-type Ctx = SlideProps & { fg: string; bgHex: string; heading: React.CSSProperties; body: React.CSSProperties; editable: boolean; active: boolean }
 
 function Cover({ page, brand, fg, heading, onBrand, onPage, editable }: Ctx) {
     const svg = brand.logo.svg
@@ -454,6 +375,28 @@ const RENDERERS: Record<Page['kind'], (ctx: Ctx) => React.ReactElement> = {
     three: ThreeD,
     story: Story,
     text: TextPage,
+    construction: Construction,
+    colorways: Colorways,
+    sizes: Sizes,
+    misuse: Misuse,
+    crop: Crop,
+    pattern: Pattern,
+    inuse: InUse,
+    wall: Wall,
+    app: AppIcon,
+    social: Social,
+    closing: Closing,
+}
+
+/** Kinds that don't take a background from the user. */
+const FIXED_BG: Partial<Record<Page['kind'], string>> = {
+    palette: PAPER,
+    three: INK,
+    variations: INK,
+    colorways: PAPER,
+    misuse: PAPER,
+    inuse: INK,
+    wall: INK,
 }
 
 /** One page of the deck, drawn from the brand. */
@@ -469,8 +412,9 @@ export function Slide(props: SlideProps) {
     }, [brand.type])
 
     // Pages with a fixed look ignore whatever background they once had.
-    const bgHex = page.kind === 'palette' ? PAPER : page.kind === 'three' || page.kind === 'variations' ? INK : resolveBg(brand, page.bg)
-    const fg = page.kind === 'palette' ? INK : page.kind === 'three' ? PAPER : fgFor(brand, page.bg)
+    const own = FIXED_BG[page.kind]
+    const bgHex = own ?? resolveBg(brand, page.bg)
+    const fg = own ? contrastOn(own) : fgFor(brand, page.bg)
     const Body = RENDERERS[page.kind]
     const fixed = mode === 'thumb' || mode === 'export'
 
@@ -482,7 +426,7 @@ export function Slide(props: SlideProps) {
             aria-label={pageLabel(page)}
             style={{ containerType: 'inline-size', background: bgHex, color: fg, transition: 'background-color .4s, color .4s', ...face(brand.type?.body, 400) }}
         >
-            {page.bg === BG_MOTION && page.kind !== 'palette' && page.kind !== 'three' && page.kind !== 'variations' && (
+            {page.bg === BG_MOTION && !own && (
                 <MotionLayer brand={brand} mode={mode} active={active} />
             )}
             <Body

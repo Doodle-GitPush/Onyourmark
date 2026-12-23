@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { MARK_ORANGE, MARK_SVG } from '@/components/Mark'
 import { Brand, MotionPreset, createBrand } from '@/lib/brand'
-import { Page, PageTemplate, createPage } from '@/lib/deck'
+import { DEFAULT_ORDER, Page, PageTemplate, createPage } from '@/lib/deck'
 import { PAIRINGS } from '@/lib/fonts'
 
 /** Palettes the demo deck can wear — each a primary and an accent. */
@@ -38,8 +38,8 @@ export function demoPage(brand: Brand, template: PageTemplate, patch: Partial<Pa
     return { ...createPage(template, brand), ...patch }
 }
 
-/** Every page the studio can make, in deck order. */
-export const DECK_ORDER: PageTemplate[] = ['cover', 'logo', 'variations', 'clearspace', 'palette', 'type', 'motion', 'three', 'story']
+/** The pages an upload gets, in order. */
+export const DECK_ORDER = DEFAULT_ORDER
 
 /** Steps through `count` values every `ms` while `running`. */
 export function useCycle(count: number, ms: number, running = true) {

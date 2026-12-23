@@ -10,6 +10,17 @@ export type PageKind =
     | 'three'
     | 'story'
     | 'text'
+    | 'construction'
+    | 'colorways'
+    | 'sizes'
+    | 'misuse'
+    | 'crop'
+    | 'pattern'
+    | 'inuse'
+    | 'wall'
+    | 'app'
+    | 'social'
+    | 'closing'
 
 /** One page of a deck. Deliberately flat: every kind reads the few fields
  *  it cares about, so a patch never has to know which kind it's patching. */
@@ -19,7 +30,8 @@ export interface Page {
     bg?: Bg
     /** Logo pages: one flat contrasting colour, or the artwork's own. */
     logoMode?: 'mono' | 'original'
-    /** Logo pages: width as a percentage of the page. */
+    /** Logo pages: width as a percentage of the page. Crop and pattern pages
+     *  use it as their scale, with 40 as the size they start at. */
     logoSize?: number
     title?: string
     subtitle?: string
@@ -33,17 +45,30 @@ export interface Page {
  *  moving background rather than a kind of its own. */
 export type PageTemplate = PageKind | 'motion'
 
-export const TEMPLATES: { id: PageTemplate; label: string; hint: string }[] = [
-    { id: 'cover', label: 'Cover', hint: 'Title page' },
-    { id: 'logo', label: 'Logo', hint: 'The mark, large' },
-    { id: 'variations', label: 'Variations', hint: 'Four colourways' },
-    { id: 'clearspace', label: 'Clear space', hint: 'Margins and sizes' },
-    { id: 'palette', label: 'Colours', hint: 'Palette with codes' },
-    { id: 'type', label: 'Typography', hint: 'Heading and body' },
-    { id: 'motion', label: 'Motion', hint: 'A live background' },
-    { id: 'three', label: '3D', hint: 'As an object' },
-    { id: 'story', label: 'Story', hint: 'Tagline and meaning' },
-    { id: 'text', label: 'Text', hint: 'Title and paragraph' },
+export type TemplateGroup = 'The mark' | 'Colour and type' | 'In motion' | 'In use' | 'Words'
+
+export const TEMPLATES: { id: PageTemplate; label: string; hint: string; group: TemplateGroup }[] = [
+    { id: 'logo', label: 'Logo', hint: 'The mark, large', group: 'The mark' },
+    { id: 'construction', label: 'Construction', hint: 'Anchor points and guides', group: 'The mark' },
+    { id: 'clearspace', label: 'Clear space', hint: 'The margin around it', group: 'The mark' },
+    { id: 'sizes', label: 'Sizes', hint: 'From 320 px to a tab icon', group: 'The mark' },
+    { id: 'misuse', label: 'Misuse', hint: 'Eight things not to do', group: 'The mark' },
+    { id: 'crop', label: 'Crop', hint: 'Huge, off the page', group: 'The mark' },
+    { id: 'pattern', label: 'Pattern', hint: 'Repeated edge to edge', group: 'The mark' },
+    { id: 'palette', label: 'Colours', hint: 'Palette with codes', group: 'Colour and type' },
+    { id: 'variations', label: 'Variations', hint: 'Four main versions', group: 'Colour and type' },
+    { id: 'colorways', label: 'Colourways', hint: 'Twelve combinations', group: 'Colour and type' },
+    { id: 'type', label: 'Typography', hint: 'Heading and body', group: 'Colour and type' },
+    { id: 'motion', label: 'Motion', hint: 'A live background', group: 'In motion' },
+    { id: 'three', label: '3D', hint: 'As an object', group: 'In motion' },
+    { id: 'inuse', label: 'Mockups', hint: 'Card, shirt, screens, mug', group: 'In use' },
+    { id: 'wall', label: 'Wall', hint: 'Painted on a building', group: 'In use' },
+    { id: 'app', label: 'App icon', hint: 'On a phone', group: 'In use' },
+    { id: 'social', label: 'Social', hint: 'Profile and posts', group: 'In use' },
+    { id: 'cover', label: 'Cover', hint: 'Title page', group: 'Words' },
+    { id: 'story', label: 'Story', hint: 'Tagline and meaning', group: 'Words' },
+    { id: 'text', label: 'Text', hint: 'Title and paragraph', group: 'Words' },
+    { id: 'closing', label: 'Closing', hint: 'Sign-off and contact', group: 'Words' },
 ]
 
 const STORY_DEFAULTS = {
@@ -80,16 +105,54 @@ export function createPage(template: PageTemplate, brand: Brand): Page {
         }
         case 'text':
             return { id, kind: 'text', bg: BG_INK, title: 'A new section', body: 'Click any text on a page to rewrite it.' }
+        case 'construction':
+        case 'sizes':
+        case 'app':
+        case 'social':
+            return { id, kind: template, bg: BG_PAPER }
+        case 'crop':
+            return { id, kind: 'crop', bg: primary, logoSize: 40 }
+        case 'pattern':
+            return { id, kind: 'pattern', bg: primary, logoSize: 40 }
+        case 'closing':
+            return { id, kind: 'closing', bg: primary, title: 'Thank you', subtitle: 'Questions about using the brand? Ask before you improvise.' }
         default:
             return { id, kind: template }
     }
 }
 
+/** A full deck, told in order: the mark and its rules, colour and type,
+ *  the brand in motion and in words, then out in the world. */
+export const DEFAULT_ORDER: PageTemplate[] = [
+    'cover', 'logo', 'construction', 'clearspace', 'sizes',
+    'variations', 'colorways', 'misuse', 'palette', 'type',
+    'crop', 'pattern', 'motion', 'three', 'story',
+    'inuse', 'wall', 'app', 'social', 'closing',
+]
+
 /** The deck a fresh upload starts with — a complete first draft the user
  *  trims, rather than a blank they have to fill. */
-export function defaultDeck(brand: Brand): Page[] {
-    const order: PageTemplate[] = ['cover', 'logo', 'variations', 'clearspace', 'palette', 'type', 'motion', 'three', 'story']
-    return order.map((t) => createPage(t, brand))
+export const defaultDeck = (brand: Brand): Page[] => DEFAULT_ORDER.map((t) => createPage(t, brand))
+
+/** The template a page came from. */
+export const templateOf = (page: Page): PageTemplate => (page.kind === 'logo' && page.bg === BG_MOTION ? 'motion' : page.kind)
+
+/** What a full deck has and this one doesn't. */
+export function missingTemplates(pages: Page[]) {
+    const have = new Set(pages.map(templateOf))
+    return DEFAULT_ORDER.filter((t) => !have.has(t))
+}
+
+/** The deck with every missing page added where it would normally go: after
+ *  the nearest page that usually comes before it. */
+export function completeDeck(pages: Page[], brand: Brand): Page[] {
+    const out = [...pages]
+    for (const t of missingTemplates(pages)) {
+        const before = DEFAULT_ORDER.slice(0, DEFAULT_ORDER.indexOf(t))
+        const at = out.findLastIndex((p) => before.includes(templateOf(p)))
+        out.splice(at + 1, 0, createPage(t, brand))
+    }
+    return out
 }
 
 /** Short name for a page in the rail and above the slide. */
@@ -99,10 +162,13 @@ export function pageLabel(page: Page) {
 }
 
 /** Kinds whose background the user can choose. */
-export const hasBg = (kind: PageKind) => kind !== 'variations' && kind !== 'palette' && kind !== 'three'
+export const hasBg = (kind: PageKind) => !['variations', 'palette', 'three', 'colorways', 'misuse', 'inuse', 'wall'].includes(kind)
+
+/** Kinds with a size slider. */
+export const hasSize = (kind: PageKind) => kind === 'logo' || kind === 'crop' || kind === 'pattern'
 
 /** Kinds that can sit on the moving background. */
-export const allowsMotion = (kind: PageKind) => kind === 'cover' || kind === 'logo' || kind === 'text' || kind === 'story'
+export const allowsMotion = (kind: PageKind) => kind === 'cover' || kind === 'logo' || kind === 'text' || kind === 'story' || kind === 'closing'
 
 /** A typography page with no pairing chosen has nothing to show an
  *  audience — it's left out of presentations and exports. */

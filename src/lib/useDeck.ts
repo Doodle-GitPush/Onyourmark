@@ -30,6 +30,7 @@ type Action =
     | { type: 'duplicatePage'; id: string; newId: string }
     | { type: 'movePage'; id: string; by: number }
     | { type: 'reorder'; ids: string[] }
+    | { type: 'pages'; pages: Page[] }
     | { type: 'page'; id: string; patch: Partial<Page> }
 
 function reducer(state: State, action: Action): State {
@@ -98,6 +99,8 @@ function reducer(state: State, action: Action): State {
             next.splice(j, 0, next.splice(i, 1)[0])
             return { ...state, pages: next }
         }
+        case 'pages':
+            return { ...state, pages: action.pages }
         case 'reorder': {
             const byId = new Map(pages.map((p) => [p.id, p]))
             const next = action.ids.map((id) => byId.get(id)).filter((p): p is Page => !!p)
@@ -184,6 +187,7 @@ export function useDeck() {
             return newId
         },
         movePage: (id: string, by: number) => dispatch({ type: 'movePage', id, by }),
+        setPages: (pages: Page[]) => dispatch({ type: 'pages', pages }),
         reorder: (ids: string[]) => dispatch({ type: 'reorder', ids }),
         patchPage: (id: string, patch: Partial<Page>) => dispatch({ type: 'page', id, patch }),
     }), [])

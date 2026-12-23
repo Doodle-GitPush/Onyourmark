@@ -9,9 +9,12 @@ full screen, and export as a PDF.
 
 ## What it does
 
-- **A first draft from one file.** Uploading a logo builds a deck — cover,
-  logo, colour variations, clear space, palette, typography, motion, a 3D
-  render and a story page — coloured from the artwork itself.
+- **Twenty pages from one file.** Uploading a logo builds a whole deck: the
+  mark and its rules (construction with its real anchor points, clear space,
+  sizes, misuse), colour (palette, variations, twelve colourways with contrast
+  ratios) and type, a crop, a pattern, motion, 3D and a story, then the brand
+  in use (photo mockups, a painted wall, an app icon, social posts). Decks
+  saved with fewer pages can take the missing ones in one click.
 - **Edit it like a document.** Add, remove, duplicate and reorder pages
   (drag the thumbnails in the rail). Click any text on a page to rewrite it.
   Each page picks its own background from the palette.
@@ -51,9 +54,12 @@ the page keeps its starter copy and everything else works.
 | `src/lib/deck.ts` | Page kinds, the "add page" templates and the default deck |
 | `src/lib/useDeck.ts` | The reducer for brand + pages, and persistence |
 | `src/lib/svg.ts` | Logo preparation: sanitising, colour extraction, one-colour variants |
+| `src/lib/geometry.ts` | Reads outlines, anchor points and handles out of the SVG |
+| `src/lib/mockups.ts` | Repaints white objects in photographs, keeping their light |
 | `src/lib/shaders.ts` | The motion presets (GLSL) |
 | `src/lib/justmytype.ts` | Reads JustMyType share links |
 | `src/components/deck/Slide.tsx` | Draws any page. Sized entirely in `cqw`, so the same markup is a thumbnail, an editor page, a full-screen slide and a PDF page |
+| `src/components/deck/logoPages.tsx` | The pages worked out from the logo alone |
 | `src/components/deck/` | The editor: page column, page rail, inspector, present mode, PDF exporter |
 | `src/lib/dither.ts` | Bayer patterns: fills, masks and the GLSL threshold |
 | `src/components/dither/` | The pixel dissolve, the 3D one-bit mark and the drop field |

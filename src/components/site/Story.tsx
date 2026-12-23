@@ -117,7 +117,7 @@ export function Story() {
                             Brand decks, built from your logo
                         </h1>
                         <p className="mt-5 max-w-[42ch] text-[17px] leading-relaxed text-neutral-600 lg:mt-7 lg:text-[19px]">
-                            OnYourMark reads one SVG and lays out nine pages you can edit, present and export.
+                            OnYourMark reads one SVG and lays out twenty pages you can edit, present and export.
                         </p>
                         <div className="mt-6 flex flex-wrap gap-2 lg:mt-9">
                             <button type="button" onClick={choose} className="btn btn-lg btn-solid">Choose an SVG</button>
