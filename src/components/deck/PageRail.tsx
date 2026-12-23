@@ -34,8 +34,8 @@ export function PageRail({ brand, pages, activeId, onSelect, onReorder, onAdd }:
     }, [activeId])
 
     return (
-        <nav aria-label="Pages" className="hidden lg:flex flex-col absolute left-0 top-0 bottom-0 w-36 z-20 pointer-events-none">
-            <div ref={listRef} className="hidden-scrollbar flex-1 min-h-0 overflow-y-auto pl-6 pr-3 pt-8 pb-40 pointer-events-auto">
+        <nav aria-label="Pages" className="relative z-20 hidden w-[156px] shrink-0 flex-col border-r border-black/15 bg-white lg:flex">
+            <div ref={listRef} className="hidden-scrollbar flex-1 min-h-0 overflow-y-auto py-4 pl-3 pr-4">
                 <Reorder.Group axis="y" values={pages.map((p) => p.id)} onReorder={onReorder} layoutScroll className="flex flex-col gap-2.5">
                     {pages.map((page, i) => {
                         const active = page.id === activeId
@@ -52,7 +52,7 @@ export function PageRail({ brand, pages, activeId, onSelect, onReorder, onAdd }:
                                 exit={{ opacity: 0, x: -12 }}
                                 className="group/thumb relative flex items-center gap-2 cursor-grab"
                             >
-                                <span className={cn('w-4 text-right text-[10px] tabular-nums transition-colors duration-300', active ? 'text-zinc-200' : 'text-zinc-700')}>
+                                <span className={cn('w-4 text-right font-mono text-[10px] transition-colors duration-300', active ? 'text-black' : 'text-neutral-400')}>
                                     {i + 1}
                                 </span>
                                 <button
@@ -61,11 +61,11 @@ export function PageRail({ brand, pages, activeId, onSelect, onReorder, onAdd }:
                                     aria-current={active || undefined}
                                     onClick={() => { if (!dragged.current) onSelect(page.id) }}
                                     className={cn(
-                                        'block w-[84px] rounded-[5px] overflow-hidden ring-1 transition-all duration-300 pointer-events-auto',
-                                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                                        'block w-[104px] rounded-[3px] overflow-hidden ring-1 transition-all duration-300 pointer-events-auto',
+                                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black',
                                         active
-                                            ? 'ring-[1.5px] ring-[#FF4800] opacity-100 scale-100'
-                                            : 'ring-white/10 opacity-55 scale-[0.94] group-hover/thumb:opacity-100 group-hover/thumb:scale-100',
+                                            ? 'ring-2 ring-black'
+                                            : 'ring-black/15 group-hover/thumb:ring-black',
                                     )}
                                 >
                                     <span className="block pointer-events-none">
@@ -83,7 +83,7 @@ export function PageRail({ brand, pages, activeId, onSelect, onReorder, onAdd }:
                         aria-label="Add a page"
                         aria-expanded={adding}
                         onClick={() => setAdding((v) => !v)}
-                        className="grid place-items-center w-[84px] aspect-video rounded-[5px] text-zinc-600 ring-1 ring-dashed ring-white/10 hover:text-zinc-200 hover:ring-white/25 active:scale-95 transition-all duration-200"
+                        className="grid place-items-center w-[104px] aspect-video rounded-[3px] text-neutral-600 ring-1 ring-dashed ring-black/15 hover:text-black hover:ring-black/15 active:scale-95 transition-all duration-200"
                     >
                         <Plus size={14} className={cn('transition-transform duration-300', adding && 'rotate-45')} />
                     </button>
@@ -92,7 +92,7 @@ export function PageRail({ brand, pages, activeId, onSelect, onReorder, onAdd }:
             <AnimatePresence>
                 {adding && (
                     <AddMenu
-                        className="absolute left-32 bottom-36 origin-bottom-left pointer-events-auto"
+                        className="absolute left-[calc(100%+0.5rem)] bottom-4 origin-bottom-left"
                         onClose={closeAdd}
                         onPick={(t) => {
                             setAdding(false)

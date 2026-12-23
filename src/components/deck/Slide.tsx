@@ -11,7 +11,7 @@ import { loadFont } from '@/lib/fonts'
 import { logoUrl, svgAspect } from '@/lib/svg'
 import { DEFAULT_SCENE_ENV, SceneEnv } from '@/components/Logo3DViewer'
 import { Editable } from './Editable'
-import { ShaderCanvas, motionGradient } from './ShaderCanvas'
+import { MotionStill, ShaderCanvas } from './ShaderCanvas'
 
 // three.js is most of the bundle — only fetched once a 3D page is on screen.
 const Logo3DViewer = dynamic(() => import('@/components/Logo3DViewer').then((m) => m.Logo3DViewer), { ssr: false })
@@ -60,7 +60,7 @@ const u = (n: number) => `${n}cqw`
 
 const SLIDE_H = 56.25
 
-const UI_FONT = 'var(--font-geist-sans), system-ui, sans-serif'
+const UI_FONT = 'var(--font-ui-sans), system-ui, sans-serif'
 
 function face(spec: FontSpec | undefined, fallbackWeight: number): React.CSSProperties {
     if (!spec) return { fontFamily: UI_FONT, fontWeight: fallbackWeight }
@@ -91,8 +91,10 @@ function Logo({ svg, mono, style, className }: { svg: string; mono?: string; sty
 function MotionLayer({ brand, mode, active }: { brand: Brand; mode: SlideMode; active: boolean }) {
     const a = primaryOf(brand)
     const b = accentOf(brand)
-    if (!isLive(mode, active)) return <div className="absolute inset-0" style={{ background: motionGradient(a, b) }} />
-    return <ShaderCanvas className="absolute inset-0" preset={brand.motion.preset} a={a} b={b} speed={brand.motion.speed} still={mode === 'export'} />
+    // Decks saved before textures existed were drawn smooth.
+    const { preset, speed, texture = 'smooth' } = brand.motion
+    if (!isLive(mode, active)) return <MotionStill className="absolute inset-0" preset={preset} a={a} b={b} texture={texture} />
+    return <ShaderCanvas className="absolute inset-0" preset={preset} a={a} b={b} speed={speed} texture={texture} still={mode === 'export'} />
 }
 
 /** The quiet header most content pages share: section name, page number. */
@@ -270,7 +272,7 @@ function Palette({ brand, index, heading, editable, onOpen }: Ctx) {
                         >
                             <div className="truncate" style={{ ...heading, fontSize: u(1.7), lineHeight: 1.2, marginBottom: u(0.9) }}>{c.name}</div>
                             {codes.map(([k, v]) => (
-                                <div key={k} className="flex whitespace-nowrap" style={{ fontSize: u(0.78), lineHeight: 1.7, fontFamily: 'var(--font-geist-mono), monospace', gap: u(0.8) }}>
+                                <div key={k} className="flex whitespace-nowrap" style={{ fontSize: u(0.78), lineHeight: 1.7, fontFamily: 'var(--font-ui-mono), monospace', gap: u(0.8) }}>
                                     <span style={{ opacity: 0.55, width: u(2.9), flexShrink: 0 }}>{k}</span>
                                     <span className="truncate">{v}</span>
                                 </div>

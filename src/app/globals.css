@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ui-sans);
+  --font-mono: var(--font-ui-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -251,13 +251,13 @@
 .thin-range::-webkit-slider-runnable-track {
   height: 2px;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.2);
 }
 
 .thin-range::-moz-range-track {
   height: 2px;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.2);
 }
 
 .thin-range::-webkit-slider-thumb {
@@ -266,7 +266,7 @@
   height: 12px;
   margin-top: -5px;
   border-radius: 50%;
-  background: #f4f4f5;
+  background: #000;
   transition: transform 0.15s;
 }
 
@@ -275,7 +275,7 @@
   height: 12px;
   border: none;
   border-radius: 50%;
-  background: #f4f4f5;
+  background: #000;
 }
 
 .thin-range:hover::-webkit-slider-thumb,
@@ -295,12 +295,6 @@
   }
 }
 
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
@@ -310,8 +304,121 @@ html {
   html {
     scroll-behavior: auto;
   }
+}
 
-  [style*="marquee"] {
-    animation: none !important;
+/* ── One-bit chrome ───────────────────────────────────── */
+
+:root {
+  /* The dither patterns CSS needs by name; `lib/dither.ts` makes the rest. */
+  --dither-4: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22 shape-rendering=%22crispEdges%22%3E%3Cpath d=%22M0 0h1v1h-1zM2 0h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1z%22/%3E%3C/svg%3E");
+  --dither-8: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22 shape-rendering=%22crispEdges%22%3E%3Cpath d=%22M0 0h1v1h-1zM2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z%22/%3E%3C/svg%3E");
+  --dither-12: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22 shape-rendering=%22crispEdges%22%3E%3Cpath d=%22M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z%22/%3E%3C/svg%3E");
+}
+
+.font-mono {
+  /* Martian Mono is wide by default. */
+  font-stretch: 87.5%;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid #ff4800;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #ff4800;
+  color: #fff;
+}
+
+@layer components {
+  /* Pointing at a button fills it with pixels, coarse to solid. */
+  .btn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    overflow: hidden;
+    border: 1px solid #000;
+    border-radius: 6px;
+    background: #fff;
+    color: #000;
+    font-family: var(--font-ui-mono), monospace;
+    font-size: 12.5px;
+    font-stretch: 87.5%;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
   }
+
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-size: 8px 8px;
+  }
+
+  .btn-lg {
+    height: 3rem;
+    padding: 0 1.25rem;
+    font-size: 14px;
+  }
+
+  .btn-solid {
+    background: #000;
+    color: #fff;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .dlink {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 0.15s;
+  }
+
+  .dlink.text-black,
+  .dlink:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    color: #fff;
+    transition: color 0s 0.09s;
+  }
+
+  .btn:hover::before {
+    animation: pixel-fill 0.18s steps(1) forwards;
+  }
+
+  .btn-solid:hover {
+    color: #000;
+  }
+
+  .btn-solid:hover::before {
+    filter: invert(1);
+  }
+}
+
+@keyframes pixel-fill {
+  0% { background-image: var(--dither-4); }
+  33% { background-image: var(--dither-8); }
+  66% { background-image: var(--dither-12); }
+  100% { background-image: none; background-color: #000; }
 }

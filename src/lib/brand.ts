@@ -46,6 +46,9 @@ export type MotionPreset = (typeof MOTION_PRESETS)[number]
 export interface BrandMotion {
     preset: MotionPreset
     speed: number
+    /** Dithered draws in the brand's flat colours only; smooth blends them.
+     *  Decks saved before there was a choice were smooth, and stay so. */
+    texture?: 'dither' | 'smooth'
 }
 
 export type LogoMaterial = 'chrome' | 'glass' | 'gold' | 'matte' | 'holo'
@@ -102,7 +105,7 @@ export function createBrand(svg: string, fileName: string, logoColors: string[])
         name: nameFromFile(fileName),
         logo: { svg, fileName },
         colors: hexes.map((hex, i) => ({ id: uid(), name: colorName(i), hex })),
-        motion: { preset: 'flow', speed: 1 },
+        motion: { preset: 'flow', speed: 1, texture: 'dither' },
         material: 'chrome',
     }
 }

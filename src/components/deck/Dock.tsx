@@ -13,7 +13,7 @@ import { logoUrl } from '@/lib/svg'
 import type { DeckActions } from '@/lib/useDeck'
 import { cn } from '@/lib/utils'
 import type { Panel } from './DeckEditor'
-import { MotionSwatch, ShaderCanvas } from './ShaderCanvas'
+import { MotionStill } from './ShaderCanvas'
 import { EASE, IconButton, SPRING, useDismiss } from './ui'
 
 interface DockProps {
@@ -25,10 +25,6 @@ interface DockProps {
     onAddMotionPage: () => void
 }
 
-const Heading = ({ children }: { children: React.ReactNode }) => (
-    <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">{children}</div>
-)
-
 // ── Colours ───────────────────────────────────────────────
 
 function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
@@ -38,8 +34,7 @@ function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
 
     return (
         <div>
-            <Heading>Colours</Heading>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-600">The first is your primary. Every page updates as you change them.</p>
+            <p className="text-[13px] leading-relaxed text-neutral-600">The first is your primary. Every page updates as you change them.</p>
             <div className="mt-3 flex flex-col">
                 {brand.colors.map((c) => {
                     const open = openId === c.id
@@ -52,8 +47,8 @@ function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                                     aria-expanded={open}
                                     onClick={() => setOpenId(open ? null : c.id)}
                                     className={cn(
-                                        'size-6 shrink-0 rounded-full ring-1 ring-white/15 transition-transform duration-200 hover:scale-110 active:scale-90',
-                                        open && 'outline outline-[1.5px] outline-offset-2 outline-[#FF4800]',
+                                        'size-6 shrink-0 rounded-full ring-1 ring-black/15 transition-transform duration-200 hover:scale-110 active:scale-90',
+                                        open && 'outline outline-[1.5px] outline-offset-2 outline-black',
                                     )}
                                     style={{ background: c.hex }}
                                 />
@@ -61,7 +56,7 @@ function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                                     aria-label="Colour name"
                                     value={c.name}
                                     onChange={(e) => deck.patchColor(c.id, { name: e.target.value })}
-                                    className="flex-1 min-w-0 bg-transparent text-[13px] text-zinc-200 focus:outline-none"
+                                    className="flex-1 min-w-0 bg-transparent text-[13px] text-black focus:outline-none"
                                 />
                                 <input
                                     aria-label={`${c.name} hex code`}
@@ -74,7 +69,7 @@ function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                                         if (isHex(text)) deck.patchColor(c.id, { hex: text })
                                     }}
                                     onBlur={() => setDraft(null)}
-                                    className="w-[68px] bg-transparent text-[12px] font-mono text-zinc-500 focus:text-zinc-200 focus:outline-none transition-colors"
+                                    className="w-[68px] bg-transparent text-[12px] font-mono text-neutral-600 focus:text-black focus:outline-none transition-colors"
                                 />
                                 <IconButton
                                     label={`Remove ${c.name}`}
@@ -108,9 +103,9 @@ function ColorsPanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                 <button
                     type="button"
                     onClick={deck.addColor}
-                    className="mt-1 flex items-center gap-2.5 h-10 text-[13px] text-zinc-500 hover:text-zinc-200 transition-colors"
+                    className="mt-1 flex items-center gap-2.5 h-10 text-[13px] text-neutral-600 hover:text-black transition-colors"
                 >
-                    <span className="grid place-items-center size-6 rounded-full ring-1 ring-dashed ring-white/20"><Plus size={12} /></span>
+                    <span className="grid place-items-center size-6 rounded-full ring-1 ring-dashed ring-black/15"><Plus size={12} /></span>
                     Add a colour
                 </button>
             )}
@@ -143,23 +138,23 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
 
     return (
         <div>
-            <div className="flex items-center justify-between">
-                <Heading>Typography</Heading>
+            <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[13px] leading-relaxed text-neutral-600">A heading and a body face, used on every page.</p>
                 {brand.type && (
-                    <button type="button" onClick={() => deck.patchBrand({ type: undefined })} className="text-[11px] text-zinc-600 hover:text-zinc-300 transition-colors">
+                    <button type="button" onClick={() => deck.patchBrand({ type: undefined })} className="text-[12px] text-neutral-600 hover:text-neutral-600 transition-colors">
                         Remove
                     </button>
                 )}
             </div>
 
             {custom && brand.type && (
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] ring-1 ring-[#FF4800]/50 px-3 py-2.5">
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-black/5 ring-1 ring-black px-3 py-2.5">
                     <div className="min-w-0">
-                        <div className="text-[13px] text-zinc-100 truncate">{brand.type.heading.family} + {brand.type.body.family}</div>
-                        <div className="text-[11px] text-zinc-500">From JustMyType</div>
+                        <div className="text-[13px] text-black truncate">{brand.type.heading.family} + {brand.type.body.family}</div>
+                        <div className="text-[12px] text-neutral-600">From JustMyType</div>
                     </div>
                     {brand.type.sourceUrl && (
-                        <a href={brand.type.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-100 transition-colors shrink-0">
+                        <a href={brand.type.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[12px] text-neutral-600 hover:text-black transition-colors shrink-0">
                             Open <ArrowUpRight size={12} />
                         </a>
                     )}
@@ -176,13 +171,13 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                             aria-pressed={selected}
                             onClick={() => deck.patchBrand({ type: p.type })}
                             className={cn(
-                                'relative text-left rounded-xl px-3 pt-2.5 pb-2 ring-1 transition-all duration-200 active:scale-[0.97]',
-                                selected ? 'bg-white/[0.07] ring-[#FF4800]/70' : 'bg-white/[0.03] ring-white/[0.06] hover:bg-white/[0.06] hover:ring-white/15',
+                                'relative text-left rounded-md px-3 pt-2.5 pb-2 ring-1 transition-all duration-200 active:scale-[0.97]',
+                                selected ? 'bg-white ring-2 ring-black' : 'bg-white ring-black/15 hover:ring-black',
                             )}
                         >
-                            <span className="block text-[26px] leading-none text-zinc-100" style={{ fontFamily: `"${p.type.heading.family}", serif`, fontWeight: p.type.heading.weight }}>Aa</span>
-                            <span className="mt-2 block text-[11px] text-zinc-300">{p.mood}</span>
-                            <span className="block text-[10px] text-zinc-600 truncate">{p.type.heading.family} + {p.type.body.family}</span>
+                            <span className="block text-[26px] leading-none text-black" style={{ fontFamily: `"${p.type.heading.family}", serif`, fontWeight: p.type.heading.weight }}>Aa</span>
+                            <span className="mt-2 block text-[12px] text-neutral-600">{p.mood}</span>
+                            <span className="block text-[12px] text-neutral-600 truncate">{p.type.heading.family} + {p.type.body.family}</span>
                             <AnimatePresence>
                                 {selected && (
                                     <motion.span
@@ -190,7 +185,7 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                                         animate={{ scale: 1 }}
                                         exit={{ scale: 0 }}
                                         transition={SPRING}
-                                        className="absolute top-2.5 right-2.5 grid place-items-center size-4 rounded-full bg-[#FF4800] text-white"
+                                        className="absolute top-2.5 right-2.5 grid place-items-center size-4 rounded-full bg-black text-white"
                                     >
                                         <Check size={10} strokeWidth={3} />
                                     </motion.span>
@@ -207,11 +202,11 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
                     value={link}
                     onChange={(e) => { setLink(e.target.value); setError(false) }}
                     placeholder="…or paste a JustMyType link"
-                    className="flex-1 min-w-0 bg-transparent text-[12px] text-zinc-200 border-b border-white/10 py-1.5 placeholder:text-zinc-600 focus:outline-none focus:border-[#FF4800] transition-colors"
+                    className="flex-1 min-w-0 bg-transparent text-[12px] text-black border-b border-black/15 py-1.5 placeholder:text-neutral-600 focus:outline-none focus:border-black transition-colors"
                 />
-                <button type="submit" disabled={!link.trim()} className="text-[12px] text-zinc-300 hover:text-zinc-100 disabled:opacity-30 transition-colors">Import</button>
+                <button type="submit" disabled={!link.trim()} className="text-[12px] text-neutral-600 hover:text-black disabled:opacity-30 transition-colors">Import</button>
             </form>
-            {error && <p className="mt-2 text-[11px] text-[#FF4800]">That isn’t a JustMyType share link — use Share there to copy one.</p>}
+            {error && <p className="mt-2 border-l-2 border-[#FF4800] pl-2 text-[12px]">That isn’t a JustMyType share link — use Share there to copy one.</p>}
         </div>
     )
 }
@@ -221,10 +216,10 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
 function MotionPanel({ brand, deck, onAddMotionPage }: Pick<DockProps, 'brand' | 'deck' | 'onAddMotionPage'>) {
     const a = primaryOf(brand)
     const b = accentOf(brand)
+    const texture = brand.motion.texture ?? 'smooth'
     return (
         <div>
-            <Heading>Motion</Heading>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-600">A living background in your colours. Use it on any page from that page’s background dots.</p>
+            <p className="text-[13px] leading-relaxed text-neutral-600">A living background in your colours. Use it on any page from that page’s background dots.</p>
             <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {MOTION_PRESETS.map((preset) => {
                     const selected = brand.motion.preset === preset
@@ -236,15 +231,32 @@ function MotionPanel({ brand, deck, onAddMotionPage }: Pick<DockProps, 'brand' |
                             onClick={() => deck.patchBrand({ motion: { ...brand.motion, preset } })}
                             className="group/preset text-left active:scale-[0.97] transition-transform duration-200"
                         >
-                            <span className={cn('block aspect-video rounded-lg overflow-hidden ring-1 transition-all duration-200', selected ? 'ring-[1.5px] ring-[#FF4800]' : 'ring-white/10 group-hover/preset:ring-white/30')}>
-                                <ShaderCanvas className="w-full h-full" preset={preset} a={a} b={b} speed={brand.motion.speed} />
+                            <span className={cn('block aspect-video rounded-[3px] overflow-hidden ring-1 transition-all duration-200', selected ? 'ring-2 ring-black' : 'ring-black/15 group-hover/preset:ring-black')}>
+                                <MotionStill className="w-full h-full" preset={preset} a={a} b={b} texture={texture} />
                             </span>
-                            <span className={cn('mt-1.5 block text-[11px] transition-colors', selected ? 'text-zinc-100' : 'text-zinc-500')}>{MOTION_LABELS[preset]}</span>
+                            <span className={cn('mt-1.5 block text-[12px] transition-colors', selected ? 'text-black' : 'text-neutral-600')}>{MOTION_LABELS[preset]}</span>
                         </button>
                     )
                 })}
             </div>
-            <label className="mt-4 flex items-center gap-3 text-[11px] text-zinc-500">
+            <div className="mt-5 flex items-center justify-between text-[13px]">
+                Texture
+                <div role="radiogroup" aria-label="Texture" className="flex rounded-md border border-black/15 p-0.5 font-mono text-[12px]">
+                    {(['dither', 'smooth'] as const).map((t) => (
+                        <button
+                            key={t}
+                            type="button"
+                            role="radio"
+                            aria-checked={t === texture}
+                            onClick={() => deck.patchBrand({ motion: { ...brand.motion, texture: t } })}
+                            className={cn('rounded px-2.5 py-1', t === texture ? 'bg-black text-white' : 'text-neutral-600 hover:text-black')}
+                        >
+                            {t === 'dither' ? 'Dither' : 'Smooth'}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <label className="mt-4 flex items-center gap-4 text-[13px]">
                 Speed
                 <input
                     type="range"
@@ -255,12 +267,12 @@ function MotionPanel({ brand, deck, onAddMotionPage }: Pick<DockProps, 'brand' |
                     onChange={(e) => deck.patchBrand({ motion: { ...brand.motion, speed: Number(e.target.value) } })}
                     className="thin-range flex-1"
                 />
-                <span className="w-8 text-right tabular-nums text-zinc-400">{brand.motion.speed.toFixed(1)}×</span>
+                <span className="w-9 text-right font-mono text-[12px]">{brand.motion.speed.toFixed(1)}×</span>
             </label>
             <button
                 type="button"
                 onClick={onAddMotionPage}
-                className="mt-4 w-full h-9 rounded-lg text-[12px] text-zinc-200 bg-white/[0.06] hover:bg-white/[0.1] active:scale-[0.98] transition-all duration-200"
+                className="btn mt-5 w-full"
             >
                 Add a motion page
             </button>
@@ -275,12 +287,11 @@ function LogoPanel({ brand, deck, onLogoFile }: Pick<DockProps, 'brand' | 'deck'
     const [confirming, setConfirming] = useState(false)
     return (
         <div>
-            <Heading>Logo</Heading>
-            <div className="mt-3 grid place-items-center h-32 rounded-xl bg-white">
+            <div className="grid place-items-center h-36 rounded border border-black/15 bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
                 <img src={logoUrl(brand.logo.svg)} alt="Your logo" className="max-w-[60%] max-h-20 object-contain" />
             </div>
-            <div className="mt-2 text-[11px] text-zinc-600 truncate">{brand.logo.fileName}</div>
+            <div className="mt-2 text-[12px] text-neutral-600 truncate">{brand.logo.fileName}</div>
             <input
                 ref={inputRef}
                 type="file"
@@ -296,7 +307,7 @@ function LogoPanel({ brand, deck, onLogoFile }: Pick<DockProps, 'brand' | 'deck'
                 <button
                     type="button"
                     onClick={() => inputRef.current?.click()}
-                    className="flex-1 flex items-center justify-center gap-2 h-9 rounded-lg text-[12px] text-zinc-200 bg-white/[0.06] hover:bg-white/[0.1] active:scale-[0.98] transition-all duration-200"
+                    className="btn flex-1"
                 >
                     <Upload size={13} /> Replace SVG
                 </button>
@@ -305,94 +316,88 @@ function LogoPanel({ brand, deck, onLogoFile }: Pick<DockProps, 'brand' | 'deck'
                     onClick={() => (confirming ? deck.reset() : setConfirming(true))}
                     onBlur={() => setConfirming(false)}
                     className={cn(
-                        'h-9 px-3 rounded-lg text-[12px] active:scale-[0.98] transition-all duration-200',
-                        confirming ? 'bg-red-500/15 text-red-300' : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]',
+                        'h-9 px-3 rounded-md font-mono text-[12px]',
+                        confirming ? 'bg-red-600 text-white' : 'text-neutral-600 hover:text-black hover:bg-black/5',
                     )}
                 >
                     {confirming ? 'Clear everything?' : 'Start over'}
                 </button>
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-zinc-600">Replacing the logo keeps your pages, colours and fonts.</p>
+            <p className="mt-3 text-[13px] leading-relaxed text-neutral-600">Replacing the logo keeps your pages, colours and fonts.</p>
         </div>
     )
 }
 
-// ── Dock ──────────────────────────────────────────────────
+// ── Where they live ───────────────────────────────────────
 
-function DockButton({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: React.ReactNode }) {
+const TABS: { id: Panel; label: string }[] = [
+    { id: 'logo', label: 'Logo' },
+    { id: 'colors', label: 'Colours' },
+    { id: 'type', label: 'Type' },
+    { id: 'motion', label: 'Motion' },
+]
+
+function PanelBody({ panel, brand, deck, onLogoFile, onAddMotionPage }: Omit<DockProps, 'panel' | 'onPanel'> & { panel: Panel }) {
+    switch (panel) {
+        case 'logo': return <LogoPanel brand={brand} deck={deck} onLogoFile={onLogoFile} />
+        case 'colors': return <ColorsPanel brand={brand} deck={deck} />
+        case 'type': return <TypePanel brand={brand} deck={deck} />
+        case 'motion': return <MotionPanel brand={brand} deck={deck} onAddMotionPage={onAddMotionPage} />
+    }
+}
+
+function Tabs({ panel, onPick }: { panel: Panel | null; onPick: (panel: Panel) => void }) {
     return (
-        <button
-            type="button"
-            aria-label={label}
-            aria-pressed={active}
-            onClick={onClick}
-            className={cn(
-                'group/dock relative flex items-center gap-2.5 h-10 pl-2.5 pr-3.5 rounded-full text-[12px] transition-colors duration-200',
-                'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40',
-                active ? 'text-zinc-100' : 'text-zinc-400 hover:text-zinc-100',
-            )}
-        >
-            {active && <motion.span layoutId="dock-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-white/[0.09]" />}
-            <span className="relative grid place-items-center h-6 min-w-6 transition-transform duration-300 group-hover/dock:scale-110 group-active/dock:scale-90">{children}</span>
-            <span className="relative hidden sm:block">{label}</span>
-        </button>
+        <div className="flex shrink-0 font-mono text-[12px]">
+            {TABS.map((t) => (
+                <button
+                    key={t.id}
+                    type="button"
+                    aria-label={t.label}
+                    aria-pressed={panel === t.id}
+                    onClick={() => onPick(t.id)}
+                    className={cn('h-10 flex-1 px-2 outline-offset-[-3px]', panel === t.id ? 'bg-black text-white' : 'text-neutral-600 hover:text-black')}
+                >
+                    {t.label}
+                </button>
+            ))}
+        </div>
     )
 }
 
-/** The brand controls, floating over the deck: logo, colours, type, motion.
- *  Whatever changes here changes on every page. */
-export function Dock({ brand, deck, panel, onPanel, onLogoFile, onAddMotionPage }: DockProps) {
+/** The brand controls: logo, colours, type, motion. Whatever changes here
+ *  changes on every page. A fixed pane beside the deck. */
+export function Inspector({ panel, onPanel, ...rest }: DockProps) {
+    const at = panel ?? 'colors'
+    return (
+        <aside aria-label="Brand" className="flex w-[300px] shrink-0 flex-col border-l border-black/15 bg-white">
+            <div className="border-b border-black/15"><Tabs panel={at} onPick={onPanel} /></div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5"><PanelBody panel={at} {...rest} /></div>
+        </aside>
+    )
+}
+
+/** The same controls where there's no room for a pane: a bar along the
+ *  bottom, each opening above it. */
+export function Dock({ panel, onPanel, ...rest }: DockProps) {
     const close = useCallback(() => onPanel(null), [onPanel])
     const ref = useDismiss<HTMLDivElement>(panel !== null, close)
-    const toggle = (p: Panel) => onPanel(panel === p ? null : p)
-    const heading = brand.type?.heading
-
     return (
-        <div ref={ref} className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2.5 pointer-events-none">
-            <AnimatePresence mode="wait">
+        <div ref={ref} className="absolute inset-x-0 bottom-0 z-30 border-t border-black bg-white">
+            <AnimatePresence initial={false}>
                 {panel && (
                     <motion.div
-                        key={panel}
-                        initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.12 } }}
-                        transition={SPRING}
-                        className="hidden-scrollbar pointer-events-auto origin-bottom w-[340px] max-w-[calc(100vw-2rem)] max-h-[min(560px,calc(100vh-11rem))] overflow-y-auto rounded-2xl bg-[#141416] p-5 ring-1 ring-white/[0.1]"
+                        initial={{ height: 0 }}
+                        animate={{ height: 'auto' }}
+                        exit={{ height: 0 }}
+                        transition={{ duration: 0.25, ease: EASE }}
+                        className="overflow-hidden"
                     >
-                        {panel === 'logo' && <LogoPanel brand={brand} deck={deck} onLogoFile={onLogoFile} />}
-                        {panel === 'colors' && <ColorsPanel brand={brand} deck={deck} />}
-                        {panel === 'type' && <TypePanel brand={brand} deck={deck} />}
-                        {panel === 'motion' && <MotionPanel brand={brand} deck={deck} onAddMotionPage={onAddMotionPage} />}
+                        <div className="max-h-[52vh] overflow-y-auto border-b border-black/15 p-5"><PanelBody panel={panel} {...rest} /></div>
                     </motion.div>
                 )}
             </AnimatePresence>
-
-            <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ ...SPRING, delay: 0.25 }}
-                className="pointer-events-auto flex items-center gap-0.5 p-1 rounded-full bg-[#141416] ring-1 ring-white/[0.1]"
-            >
-                <DockButton label="Logo" active={panel === 'logo'} onClick={() => toggle('logo')}>
-                    <span className="grid place-items-center size-6 rounded-full bg-white overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
-                        <img src={logoUrl(brand.logo.svg)} alt="" className="size-3.5 object-contain" />
-                    </span>
-                </DockButton>
-                <DockButton label="Colours" active={panel === 'colors'} onClick={() => toggle('colors')}>
-                    <span className="flex -space-x-1.5">
-                        {brand.colors.slice(0, 3).map((c) => (
-                            <span key={c.id} className="size-[18px] rounded-full ring-[1.5px] ring-[#141416] transition-colors duration-300" style={{ background: c.hex }} />
-                        ))}
-                    </span>
-                </DockButton>
-                <DockButton label="Type" active={panel === 'type'} onClick={() => toggle('type')}>
-                    <span className="text-[15px] leading-none text-zinc-100" style={heading ? { fontFamily: `"${heading.family}", serif`, fontWeight: heading.weight } : { fontWeight: 600 }}>Aa</span>
-                </DockButton>
-                <DockButton label="Motion" active={panel === 'motion'} onClick={() => toggle('motion')}>
-                    <MotionSwatch a={primaryOf(brand)} b={accentOf(brand)} className="size-[18px] ring-1 ring-white/15" />
-                </DockButton>
-            </motion.div>
+            <Tabs panel={panel} onPick={(p) => onPanel(panel === p ? null : p)} />
         </div>
     )
 }

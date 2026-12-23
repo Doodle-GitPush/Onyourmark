@@ -1,4 +1,5 @@
 import type { MotionPreset } from './brand'
+import { BAYER_GLSL } from './dither'
 
 /**
  * The built-in motion backgrounds: small fragment shaders that mix the
@@ -20,7 +21,8 @@ uniform float u_time;
 uniform vec3 u_a;
 uniform vec3 u_b;
 uniform vec3 u_bg;
-
+uniform float u_dither;
+${BAYER_GLSL}
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float noise(vec2 p){
   vec2 i = floor(p), f = fract(p);
@@ -32,9 +34,26 @@ float fbm(vec2 p){
   for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.02 + vec2(17.3, 9.1); a *= .5; }
   return v;
 }
+// Snaps a blended colour to the brand's three flat ones. It finds the pair
+// whose mix comes closest, then lets the Bayer threshold pick a side.
+vec3 pick(vec3 c, vec3 p, vec3 q, inout float best, vec3 prev){
+  vec3 d = q - p;
+  float t = clamp(dot(c - p, d) / max(dot(d, d), 1e-4), 0., 1.);
+  float e = distance(c, p + d * t);
+  if (e >= best) return prev;
+  best = e;
+  return t > bayer8(gl_FragCoord.xy) ? q : p;
+}
+vec3 snap(vec3 c){
+  float best = 1e3;
+  vec3 o = pick(c, u_bg, u_a, best, u_bg);
+  o = pick(c, u_bg, u_b, best, o);
+  return pick(c, u_a, u_b, best, o);
+}
 // Shared finish: a soft vignette and a little film grain, so flat
 // gradients don't band and every preset feels like the same family.
 vec3 finish(vec3 col, vec2 uv){
+  if (u_dither > .5) return snap(col);
   float v = smoothstep(1.3, .2, length(uv - .5) * 1.3);
   col *= mix(.7, 1., v);
   col += (hash(gl_FragCoord.xy + fract(u_time) * 61.) - .5) * .04;

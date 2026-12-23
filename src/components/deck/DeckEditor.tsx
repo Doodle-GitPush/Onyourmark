@@ -7,6 +7,7 @@ import { BG_INK, BG_MOTION, BG_PAPER, Bg, Brand, accentOf, primaryOf } from '@/l
 import { INK, PAPER } from '@/lib/color'
 import { Page, PageTemplate, allowsMotion, hasBg, isPresentable, pageLabel } from '@/lib/deck'
 import type { DeckActions } from '@/lib/useDeck'
+import { ditherFill } from '@/lib/dither'
 import { cn } from '@/lib/utils'
 import { AddMenu } from './AddMenu'
 import { Slide } from './Slide'
@@ -64,9 +65,9 @@ function BgDots({ brand, page, onPick }: { brand: Brand; page: Page; onPick: (bg
                     title={o.label}
                     onClick={() => onPick(o.id)}
                     className={cn(
-                        'size-4 rounded-full ring-1 ring-white/20 transition-transform duration-200 hover:scale-125 active:scale-95',
-                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
-                        o.id === current && 'outline outline-[1.5px] outline-offset-2 outline-[#FF4800]',
+                        'size-4 rounded-full ring-1 ring-black/15 transition-transform duration-200 hover:scale-125 active:scale-95',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black',
+                        o.id === current && 'outline outline-[1.5px] outline-offset-2 outline-black',
                         o.motion && 'flex overflow-hidden animate-[spin_6s_linear_infinite]',
                     )}
                     style={o.style}
@@ -83,12 +84,12 @@ function BgDots({ brand, page, onPick }: { brand: Brand; page: Page; onPick: (bg
     )
 }
 
-const Divider = () => <span className="w-px h-4 bg-white/10 mx-1" />
+const Divider = () => <span className="w-px h-4 bg-black/5 mx-1" />
 
 const TextButton = ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button
         type="button"
-        className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.07] active:scale-95 transition-[color,background-color,transform] duration-150 disabled:opacity-40"
+        className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] text-neutral-600 hover:text-black hover:bg-black/5 active:scale-95 transition-[color,background-color,transform] duration-150 disabled:opacity-40"
         {...props}
     >
         {children}
@@ -115,16 +116,16 @@ function SlideBlock({ page, index, count, brand, deck, isActive, scrollRoot, onO
     return (
         <div id={pageDomId(page.id)} className="group/block scroll-mt-24">
             <div className="flex items-center justify-between gap-2 h-10 pl-1">
-                <div className="flex items-center gap-2.5 shrink-0 text-[11px] tracking-wide">
-                    <span className="tabular-nums text-zinc-600">{String(index + 1).padStart(2, '0')}</span>
-                    <span className={cn('transition-colors duration-300', isActive ? 'text-zinc-200' : 'text-zinc-500')}>{pageLabel(page)}</span>
-                    {!presentable && <span className="text-zinc-600">— left out of the deck until it has fonts</span>}
+                <div className="flex items-center gap-2.5 shrink-0 text-[13px]">
+                    <span className="w-4 font-mono text-[11px] text-neutral-600">{index + 1}</span>
+                    <span className={cn('transition-colors duration-300', isActive ? 'font-medium text-black' : 'text-neutral-600')}>{pageLabel(page)}</span>
+                    {!presentable && <span className="text-neutral-600">Left out of the deck until it has fonts</span>}
                 </div>
 
                 <div
                     className={cn(
                         // Scrolls sideways rather than clipping on a narrow screen.
-                        'hidden-scrollbar flex items-center min-w-0 overflow-x-auto py-1 transition-opacity duration-200',
+                        'hidden-scrollbar flex items-center min-w-0 overflow-x-auto rounded-md bg-white px-1 py-1 transition-opacity duration-200',
                         isActive ? 'opacity-100' : 'opacity-0 group-hover/block:opacity-100 focus-within:opacity-100',
                     )}
                 >
@@ -172,15 +173,15 @@ function SlideBlock({ page, index, count, brand, deck, isActive, scrollRoot, onO
                     <IconButton label="Move up" disabled={index === 0} onClick={() => deck.movePage(page.id, -1)}><ArrowUp size={14} /></IconButton>
                     <IconButton label="Move down" disabled={index === count - 1} onClick={() => deck.movePage(page.id, 1)}><ArrowDown size={14} /></IconButton>
                     <IconButton label="Duplicate page" onClick={() => deck.duplicatePage(page.id)}><Copy size={13} /></IconButton>
-                    <IconButton label="Remove page" onClick={() => onRemove(page)} className="hover:text-red-400 hover:bg-red-500/10"><Trash2 size={13} /></IconButton>
+                    <IconButton label="Remove page" onClick={() => onRemove(page)} className="hover:text-red-600 hover:bg-red-50"><Trash2 size={13} /></IconButton>
                 </div>
             </div>
 
             <div
                 ref={ref}
                 className={cn(
-                    'rounded-xl overflow-hidden ring-1 transition-[--tw-ring-color] duration-500',
-                    isActive ? 'ring-white/25' : 'ring-white/[0.06]',
+                    'overflow-hidden rounded-[3px] ring-1 transition-[--tw-ring-color] duration-300',
+                    isActive ? 'ring-black' : 'ring-black/15',
                 )}
             >
                 <Slide
@@ -207,7 +208,7 @@ function Inserter({ onAdd, always }: { onAdd: (template: PageTemplate) => void; 
     return (
         <div className={cn('group/ins relative flex items-center justify-center', always ? 'h-24' : 'h-8')}>
             {!always && (
-                <span className={cn('absolute inset-x-0 h-px transition-colors duration-200', open ? 'bg-white/15' : 'bg-transparent group-hover/ins:bg-white/10')} />
+                <span className={cn('absolute inset-x-0 h-px transition-colors duration-200', open ? 'bg-black/5' : 'bg-transparent group-hover/ins:bg-black/5')} />
             )}
             <button
                 type="button"
@@ -215,11 +216,10 @@ function Inserter({ onAdd, always }: { onAdd: (template: PageTemplate) => void; 
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
                 className={cn(
-                    'relative flex items-center gap-2 rounded-full transition-all duration-200 active:scale-90',
-                    'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:opacity-100',
+                    'relative flex items-center gap-2 focus-visible:opacity-100',
                     always
-                        ? 'h-10 px-5 text-[13px] text-zinc-400 ring-1 ring-white/10 hover:ring-white/25 hover:text-zinc-100'
-                        : 'size-6 justify-center bg-[#0A0A0A] text-zinc-400 ring-1 ring-white/15 hover:text-zinc-100 hover:ring-white/30 hover:scale-110',
+                        ? 'btn'
+                        : 'size-6 justify-center rounded-full bg-white ring-1 ring-black transition-transform duration-200 hover:scale-110 active:scale-90',
                     !always && !open && 'opacity-40 lg:opacity-0 group-hover/ins:opacity-100',
                 )}
             >
@@ -285,8 +285,8 @@ export function DeckEditor({ brand, pages, deck, activeId, onActive, onAdd, ...r
     }, [track, pages.length])
 
     return (
-        <motion.div ref={scrollRef} layoutScroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-            <div className="mx-auto w-full max-w-[1200px] px-5 lg:px-40 pt-6 pb-56">
+        <motion.div ref={scrollRef} layoutScroll className="min-w-0 flex-1 overflow-y-auto overscroll-contain" style={ditherFill(1, '#D4D4D4', 2)}>
+            <div className="mx-auto w-full max-w-[1080px] px-5 lg:px-10 pt-4 pb-40">
                 <AnimatePresence initial={false}>
                     {pages.map((page, i) => (
                         <motion.div

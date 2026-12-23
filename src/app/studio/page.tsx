@@ -1,29 +1,38 @@
 "use client"
 
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useDialKit, DialRoot } from "dialkit"
-import { Download, Play, Undo2 } from "lucide-react"
+import { Play } from "lucide-react"
 import { readSvgFile } from "@/components/Dropzone"
 import { StudioStart } from "@/components/StudioStart"
 import { DeckEditor, Panel, scrollToPage } from "@/components/deck/DeckEditor"
-import { Dock } from "@/components/deck/Dock"
+import { Dock, Inspector } from "@/components/deck/Dock"
 import { PageRail } from "@/components/deck/PageRail"
 import { PdfExporter } from "@/components/deck/PdfExporter"
 import { Present } from "@/components/deck/Present"
 import { SceneEnvContext } from "@/components/deck/Slide"
-import { EASE, SPRING } from "@/components/deck/ui"
+import { SPRING } from "@/components/deck/ui"
+import { Wordmark } from "@/components/Mark"
 import { LogoInsight, LogoMaterial, primaryOf } from "@/lib/brand"
 import { Page, PageTemplate, isPresentable, pageLabel } from "@/lib/deck"
 import { SAMPLE_SVG, prepareSvg, rasterize } from "@/lib/svg"
+import { ditherFill } from "@/lib/dither"
 import { useDeck } from "@/lib/useDeck"
 import { cn } from "@/lib/utils"
 
 const Logo3DViewer = dynamic(() => import("@/components/Logo3DViewer").then((m) => m.Logo3DViewer), { ssr: false })
 
 const MATERIALS: LogoMaterial[] = ['chrome', 'glass', 'gold', 'matte', 'holo']
+
+const WIDE = '(min-width: 1024px)'
+const onWide = (onChange: () => void) => {
+  const query = matchMedia(WIDE)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
 
 type View = 'deck' | 'studio'
 
@@ -75,6 +84,10 @@ export default function Home() {
       vignette: [0.6, 0, 1, 0.05],
     },
   })
+
+  // A pane where there's room for one, a bar along the bottom otherwise.
+  const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => true)
+  const Controls = wide ? Inspector : Dock
 
   const notify = useCallback((message: string, action?: Toast['action']) => {
     setToast({ id: Date.now(), message, action })
@@ -188,14 +201,14 @@ export default function Home() {
     <SceneEnvContext.Provider value={env}>
       {/* Honour the OS "reduce motion" setting across every animation. */}
       <MotionConfig reducedMotion="user">
-      <div className="h-screen flex flex-col bg-[#0A0A0A] text-zinc-200 font-sans overflow-hidden">
+      <div className="h-screen flex flex-col bg-white text-black font-sans overflow-hidden">
         {/* Header */}
-        <header className="relative z-40 shrink-0 flex items-center justify-between gap-4 px-6 h-16">
+        <header className="relative z-40 shrink-0 flex items-center justify-between gap-4 px-4 h-12 border-b border-black/15">
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" className="text-[13px] tracking-tight text-zinc-100 shrink-0 hover:text-white transition-colors">OnYourMark</Link>
+            <Link href="/" className="shrink-0 rounded-sm"><Wordmark /></Link>
             {brand && (
               <>
-                <span className="hidden md:inline text-zinc-700">/</span>
+                <span aria-hidden className="hidden md:block w-px h-4 bg-black/15" />
                 <input
                   aria-label="Brand name"
                   value={brand.name}
@@ -203,7 +216,7 @@ export default function Home() {
                   placeholder="Brand name"
                   spellCheck={false}
                   style={{ width: `${Math.max(brand.name.length, 6) + 2}ch` }}
-                  className="hidden md:block min-w-0 max-w-[24vw] bg-transparent text-[13px] text-zinc-400 rounded px-1 -mx-1 py-0.5 hover:text-zinc-200 hover:bg-white/[0.04] focus:text-zinc-100 focus:bg-white/[0.06] focus:outline-none transition-colors"
+                  className="hidden md:block min-w-0 max-w-[24vw] bg-transparent font-mono text-[12px] text-neutral-600 rounded px-1 -mx-1 py-0.5 hover:text-black hover:bg-black/5 focus:text-black focus:bg-black/5 focus:outline-none transition-colors"
                 />
               </>
             )}
@@ -211,36 +224,26 @@ export default function Home() {
 
           {brand && (
             <>
-              <nav className="absolute left-1/2 -translate-x-1/2 flex items-center p-0.5 rounded-full bg-white/[0.04] text-[12px]">
+              <nav aria-label="View" className="absolute left-1/2 flex -translate-x-1/2 rounded-md border border-black/15 p-0.5 font-mono text-[12px]">
                 {(['deck', 'studio'] as View[]).map((v) => (
                   <button
                     key={v}
                     onClick={() => setView(v)}
                     aria-pressed={view === v}
-                    className={cn('relative h-7 px-3.5 rounded-full transition-colors duration-200', view === v ? 'text-zinc-100' : 'text-zinc-500 hover:text-zinc-300')}
+                    className={cn('h-6 rounded px-3', view === v ? 'bg-black text-white' : 'text-neutral-600 hover:text-black')}
                   >
-                    {view === v && <motion.span layoutId="view-pill" transition={SPRING} className="absolute inset-0 rounded-full bg-white/[0.09]" />}
-                    <span className="relative">{v === 'deck' ? 'Deck' : <>3D<span className="hidden sm:inline"> studio</span></>}</span>
+                    {v === 'deck' ? 'Deck' : '3D'}
                   </button>
                 ))}
               </nav>
 
-              <div className="flex items-center gap-1.5 text-[12px]">
-                <button
-                  onClick={present}
-                  disabled={!playable.length}
-                  className="group flex items-center gap-1.5 h-8 px-3 rounded-full text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] active:scale-95 disabled:opacity-30 transition-all duration-200"
-                >
-                  <Play size={12} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+              <div className="flex items-center gap-1.5">
+                <button onClick={present} disabled={!playable.length} className="btn !h-8">
+                  <Play size={12} className="sm:hidden" />
                   <span className="hidden sm:inline">Present</span>
                 </button>
-                <button
-                  onClick={exportPdf}
-                  disabled={!playable.length || !!exporting}
-                  className="group flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-zinc-100 text-zinc-900 font-medium hover:bg-white active:scale-95 disabled:opacity-40 transition-all duration-200"
-                >
-                  <Download size={12} className="transition-transform duration-300 group-hover:translate-y-0.5" />
-                  Export
+                <button onClick={exportPdf} disabled={!playable.length || !!exporting} className="btn btn-solid !h-8">
+                  Export<span className="hidden sm:inline"> PDF</span>
                 </button>
               </div>
             </>
@@ -252,13 +255,7 @@ export default function Home() {
         ) : !brand ? (
           <StudioStart onFile={handleFile} onSample={() => loadSvg(SAMPLE_SVG, 'Northpoint.svg')} pendingType={pendingType} />
         ) : view === 'deck' ? (
-          <motion.main
-            key="deck"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, ease: EASE }}
-            className="relative flex-1 min-h-0 flex flex-col"
-          >
+          <main className="relative flex min-h-0 flex-1">
             <PageRail
               brand={brand}
               pages={pages}
@@ -279,7 +276,7 @@ export default function Home() {
               onRewrite={rewrite}
               rewriting={rewriting}
             />
-            <Dock
+            <Controls
               brand={brand}
               deck={actions}
               panel={panel}
@@ -287,52 +284,58 @@ export default function Home() {
               onLogoFile={replaceLogo}
               onAddMotionPage={() => addPage('motion', activeIndex + 1)}
             />
-          </motion.main>
+          </main>
         ) : (
           /* 3D studio — full-bleed viewport on the left, controls on the right. */
-          <motion.main
-            key="studio"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, ease: EASE }}
-            className="flex-1 min-h-0 flex"
-          >
-            <div className="flex-1 min-w-0 relative">
+          <main className="flex min-h-0 flex-1">
+            <div className="relative min-w-0 flex-1 bg-[#0A0A0A]">
               <Logo3DViewer svgContent={brand.logo.svg} color={primaryOf(brand)} material={brand.material} env={env} />
-              <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] text-zinc-600">
-                Drag to orbit · scroll to zoom
+              <p className="absolute bottom-4 left-4 rounded bg-black px-2 py-1 font-mono text-[11px] text-white">
+                Drag to orbit, scroll to zoom
               </p>
             </div>
 
-            <aside className="w-[280px] shrink-0 border-l border-white/[0.06] overflow-y-auto px-6 py-8 space-y-10">
+            <aside className="w-[300px] shrink-0 space-y-6 overflow-y-auto border-l border-black/15 bg-white p-5">
               <div>
-                <label className="text-[10px] uppercase tracking-widest text-zinc-600 block">Material</label>
-                <div className="mt-3 flex flex-col items-start gap-2.5">
+                <div role="radiogroup" aria-label="Material" className="grid grid-cols-2 gap-1.5 font-mono text-[12px]">
                   {MATERIALS.map((m) => (
                     <button
                       key={m}
+                      role="radio"
+                      aria-checked={brand.material === m}
                       onClick={() => actions.patchBrand({ material: m })}
-                      className={`text-[13px] capitalize tracking-wide transition-colors ${brand.material === m ? 'text-zinc-100 underline underline-offset-4 decoration-[#FF4800]' : 'text-zinc-600 hover:text-zinc-300'}`}
+                      className={cn('h-9 rounded-md border px-3 text-left capitalize', brand.material === m ? 'border-black bg-black text-white' : 'border-black/15 hover:border-black')}
                     >
                       {m}
                     </button>
                   ))}
                 </div>
-                <p className="mt-4 text-[11px] leading-relaxed text-zinc-600">
+                <p className="mt-4 text-[13px] leading-relaxed text-neutral-600">
                   Takes your primary colour. What you set here is what the deck’s 3D page shows.
                 </p>
               </div>
 
-              <div className="rounded-lg overflow-hidden border border-white/[0.06] h-[560px]">
+              <div className="rounded-md overflow-hidden border border-black/15 h-[560px]">
                 {/* DialKit hides itself in production builds by default (it's
                     meant as a dev-time tweaking tool) — these are real
                     user-facing controls, so it needs to stay visible. Tall
                     enough for the folders below to be visible without opening
                     each one; it scrolls internally past that. */}
-                <DialRoot mode="inline" theme="dark" productionEnabled />
+                <DialRoot mode="inline" theme="light" productionEnabled />
               </div>
             </aside>
-          </motion.main>
+          </main>
+        )}
+
+        {brand && (
+          <footer className="hidden h-7 shrink-0 items-center justify-between gap-6 border-t border-black/15 bg-white px-4 font-mono text-[11px] text-neutral-600 lg:flex">
+            <span>{pages.length ? `Page ${activeIndex + 1} of ${pages.length}` : 'No pages'}{pages[activeIndex] && `, ${pageLabel(pages[activeIndex]).toLowerCase()}`}</span>
+            <span className="flex gap-6">
+              {brand.type && <span>{brand.type.heading.family} + {brand.type.body.family}</span>}
+              <span>1920 × 1080</span>
+              <span>Saves in this browser</span>
+            </span>
+          </footer>
         )}
 
         {/* Toast */}
@@ -341,11 +344,11 @@ export default function Home() {
             <motion.div
               key={toast.id}
               role="status"
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.15 } }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }}
               transition={SPRING}
-              className="fixed top-[4.5rem] left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 h-10 pl-4 pr-1.5 rounded-full bg-[#1A1A1D] text-[12px] text-zinc-200 ring-1 ring-white/10"
+              className="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 h-10 pl-4 pr-1.5 rounded-md bg-black text-[13px] text-white"
             >
               <span className="pr-2.5">{toast.message}</span>
               {toast.action && (
@@ -354,9 +357,9 @@ export default function Home() {
                     toast.action?.run()
                     setToast(null)
                   }}
-                  className="flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/[0.08] text-zinc-100 hover:bg-white/[0.14] active:scale-95 transition-all duration-150"
+                  className="h-7 px-3 rounded bg-white font-mono text-[12px] text-black active:translate-y-px"
                 >
-                  <Undo2 size={12} /> {toast.action.label}
+                  {toast.action.label}
                 </button>
               )}
             </motion.div>
@@ -383,20 +386,17 @@ export default function Home() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 grid place-items-center bg-[#0A0A0A]/95"
+              className="fixed inset-0 z-50 grid place-items-center bg-white"
             >
-              <div className="w-56 text-center">
-                <div className="text-[13px] text-zinc-200">Exporting your deck</div>
-                <div className="mt-1 text-[11px] tabular-nums text-zinc-500">
-                  Page {Math.min(exporting.done + 1, exporting.total)} of {exporting.total}
+              <div className="w-72">
+                <div className="text-[20px] font-medium tracking-[-0.02em]">Exporting your deck</div>
+                <div className="mt-4 flex gap-1">
+                  {Array.from({ length: exporting.total }, (_, i) => (
+                    <span key={i} className="h-3 flex-1 outline outline-1 outline-black" style={ditherFill(i < exporting.done ? 16 : i === exporting.done ? 7 : 0)} />
+                  ))}
                 </div>
-                <div className="mt-5 h-[2px] rounded-full bg-white/10 overflow-hidden">
-                  <motion.div
-                    className="h-full origin-left bg-[#FF4800]"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: exporting.done / exporting.total }}
-                    transition={{ duration: 0.4, ease: EASE }}
-                  />
+                <div className="mt-3 font-mono text-[12px] text-neutral-600">
+                  Page {Math.min(exporting.done + 1, exporting.total)} of {exporting.total}
                 </div>
               </div>
             </motion.div>

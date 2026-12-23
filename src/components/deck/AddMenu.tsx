@@ -38,8 +38,8 @@ export function AddMenu({ onPick, onClose, className }: AddMenuProps) {
             exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.12 } }}
             transition={SPRING}
             className={cn(
-                'z-40 w-[340px] grid grid-cols-2 gap-0.5 p-1.5 rounded-2xl bg-[#141416]',
-                'ring-1 ring-white/[0.1]',
+                'z-40 w-[340px] grid grid-cols-2 gap-0.5 p-1.5 rounded-lg bg-white',
+                'ring-1 ring-black',
                 className,
             )}
         >
@@ -53,14 +53,14 @@ export function AddMenu({ onPick, onClose, className }: AddMenuProps) {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.02 * i, duration: 0.25 }}
                         onClick={() => onPick(t.id)}
-                        className="group flex items-center gap-3 px-2.5 py-2 rounded-xl text-left hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none transition-colors"
+                        className="group flex items-center gap-3 px-2.5 py-2 rounded-md text-left hover:bg-black/5 focus-visible:bg-black/5 focus-visible:outline-none transition-colors"
                     >
-                        <span className="grid place-items-center size-8 shrink-0 rounded-lg bg-white/[0.05] text-zinc-400 group-hover:text-[#FF4800] group-hover:bg-[#FF4800]/10 transition-colors">
+                        <span className="grid place-items-center size-8 shrink-0 rounded-md bg-black/5 text-black group-hover:text-white group-hover:bg-black transition-colors">
                             <Icon size={15} strokeWidth={1.6} />
                         </span>
                         <span className="min-w-0">
-                            <span className="block text-[13px] text-zinc-200">{t.label}</span>
-                            <span className="block text-[11px] text-zinc-600 truncate">{t.hint}</span>
+                            <span className="block text-[13px] text-black">{t.label}</span>
+                            <span className="block text-[12px] text-neutral-600 truncate">{t.hint}</span>
                         </span>
                     </motion.button>
                 )

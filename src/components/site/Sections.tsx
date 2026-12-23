@@ -1,69 +1,72 @@
 "use client"
 
-import React, { useRef, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AnimatePresence, MotionValue, motion, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react'
-import { ArrowRight, ArrowUpRight, Briefcase, Building2, Plus, Sparkles, Upload, Users, Wand2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { AnimatePresence, motion, useInView } from 'motion/react'
+import { Wordmark } from '@/components/Mark'
+import { Slide } from '@/components/deck/Slide'
 import { EASE } from '@/components/deck/ui'
-import { RevealHeading } from './motion'
+import { DissolveSwitch } from '@/components/dither/Dissolve'
+import { DitherField } from '@/components/dither/DitherField'
+import { BG_MOTION } from '@/lib/brand'
+import type { PageTemplate } from '@/lib/deck'
+import { ditherFill } from '@/lib/dither'
+import { cn } from '@/lib/utils'
+import { demoBrand, demoPage } from './demo'
+import { useLogoDrop } from './LogoDrop'
 
-const H2 = 'text-[clamp(2rem,4.4vw,3.5rem)] font-medium leading-[1.04] tracking-[-0.035em] text-zinc-50'
+const H2 = 'text-[clamp(2.25rem,4.6vw,4rem)] font-medium leading-[1] tracking-[-0.04em] text-balance'
+const JMT = 'https://github.com/Doodle-GitPush/justmytype'
 
-const reveal = (i: number) => ({
-    initial: { opacity: 0, y: 40 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.3 },
-    transition: { duration: 0.9, ease: EASE, delay: i * 0.1 },
-})
+// ── What's inside ──────────────────────────────────────────
 
-// ── How it works ───────────────────────────────────────────
-
-const HOW = [
-    { icon: Upload, title: 'Drop your SVG', body: 'Any export from Illustrator, Figma or Affinity. The deck is built in a second, coloured from your artwork.' },
-    { icon: Wand2, title: 'Shape the deck', body: 'Set the palette and type once, rewrite any line in place, and keep only the pages this client needs.' },
-    { icon: Sparkles, title: 'Present or export', body: 'Walk the client through it full screen, then send the PDF so they keep it.' },
+const INSIDE: { name: string; body: React.ReactNode; page: PageTemplate }[] = [
+    { name: 'Logo', page: 'variations', body: 'One-colour versions on every background, clear space and minimum sizes, worked out from your file.' },
+    { name: 'Colour', page: 'palette', body: 'Up to six colours, listed in HEX, RGB and CMYK.' },
+    { name: 'Typography', page: 'type', body: <>Six pairings to start from, or any of about 1,900 Google Fonts through <a href={JMT} target="_blank" rel="noopener noreferrer" className="dlink text-black">JustMyType</a>.</> },
+    { name: 'Motion', page: 'motion', body: 'Five moving backgrounds in your colours, dithered or smooth. More are coming from SkidLab.' },
+    { name: '3D', page: 'three', body: 'Your logo as an object in chrome, glass, gold, matte or holographic, with its own lighting desk.' },
+    { name: 'Story', page: 'story', body: 'A tagline and a short text about the mark. AI writes the draft and you have the last word.' },
 ]
 
-/** A step that lights up once the drawing line reaches it. */
-function HowStep({ step, index, line }: { step: (typeof HOW)[number]; index: number; line: MotionValue<number> }) {
-    const [lit, setLit] = useState(false)
-    // The line runs between the first and last icons; each step sits at 0, ½, 1.
-    useMotionValueEvent(line, 'change', (v) => setLit(v >= Math.max(0.01, index / (HOW.length - 1) - 0.02)))
-    return (
-        <motion.div {...reveal(index)} className="group relative">
-            <div
-                className={cn(
-                    'relative z-10 grid size-14 place-items-center rounded-2xl ring-1 transition-all duration-500',
-                    lit ? 'bg-[#FF4800] text-white ring-[#FF4800]' : 'bg-[#0A0A0A] text-zinc-500 ring-white/10',
-                    'group-hover:-rotate-6 group-hover:scale-105',
-                )}
-            >
-                <step.icon size={22} strokeWidth={1.6} />
-            </div>
-            <h3 className={cn('mt-8 text-[22px] tracking-tight transition-colors duration-500', lit ? 'text-zinc-50' : 'text-zinc-500')}>{step.title}</h3>
-            <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-zinc-400">{step.body}</p>
-        </motion.div>
-    )
-}
-
-export function HowItWorks() {
+/** The feature list, set like a spec sheet. Pointing at a line brings its
+ *  page up beside it. */
+export function Inside() {
+    const [at, setAt] = useState(0)
     const ref = useRef<HTMLDivElement>(null)
-    const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.75', 'end 0.45'] })
-    const line = useSpring(useTransform(scrollYProgress, [0, 1], [0, 1]), { stiffness: 120, damping: 30 })
+    const live = useInView(ref, { amount: 0.3 })
+    const { brand, pages } = useMemo(() => {
+        const brand = demoBrand()
+        return { brand, pages: INSIDE.map((i) => demoPage(brand, i.page, i.page === 'motion' ? { bg: BG_MOTION } : {})) }
+    }, [])
 
     return (
-        <section id="how" className="px-6 py-32">
-            <div className="mx-auto max-w-6xl">
-                <RevealHeading text="Three steps." muted="About five minutes." className={H2} />
-                <div ref={ref} className="relative mt-20 grid gap-14 md:grid-cols-3 md:gap-10">
-                    {/* The line that draws as you scroll, from the first icon's
-                        centre to the last's: the third column starts at
-                        ⅔ + ⅔·gap, and an icon's centre is 1.75rem in. */}
-                    <div aria-hidden className="absolute left-7 right-[calc(33.333%-3.4167rem)] top-7 hidden h-px bg-white/10 md:block">
-                        <motion.div style={{ scaleX: line }} className="h-full origin-left bg-[#FF4800]" />
+        <section id="inside" className="mx-auto max-w-[1280px] scroll-mt-14 px-5 py-28 lg:px-8 lg:py-40">
+            <h2 className={cn(H2, 'max-w-[16ch]')}>A guidelines deck, already laid out</h2>
+            <div className="mt-14 grid gap-10 lg:mt-20 lg:grid-cols-[5fr_7fr] lg:gap-16">
+                <ul className="order-2 border-t border-black/15 lg:order-1">
+                    {INSIDE.map((row, i) => (
+                        <li key={row.name} onPointerEnter={() => setAt(i)} className="relative border-b border-black/15">
+                            <button type="button" aria-expanded={i === at} onClick={() => setAt(i)} onFocus={() => setAt(i)} className="flex w-full items-center justify-between py-4 text-left text-[20px] font-medium tracking-[-0.02em]">
+                                {row.name}
+                                <span aria-hidden className={cn('size-3 outline outline-1 outline-black transition-[background-size] duration-200')} style={ditherFill(i === at ? 16 : 0)} />
+                            </button>
+                            <AnimatePresence initial={false}>
+                                {i === at && (
+                                    <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+                                        <p className="max-w-[46ch] pb-5 text-[16px] leading-relaxed text-neutral-600">{row.body}</p>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </li>
+                    ))}
+                </ul>
+                <div ref={ref} className="order-1 lg:order-2">
+                    <div className="sticky top-24 aspect-video outline outline-1 outline-black">
+                        <DissolveSwitch id={at} cell={8} duration={0.5} className="absolute inset-0" layerClassName="absolute inset-0 bg-white">
+                            {(i) => <Slide page={pages[i]} brand={brand} index={i} mode="display" active={live} entered />}
+                        </DissolveSwitch>
                     </div>
-                    {HOW.map((s, i) => <HowStep key={s.title} step={s} index={i} line={line} />)}
                 </div>
             </div>
         </section>
@@ -72,207 +75,95 @@ export function HowItWorks() {
 
 // ── Who it's for ───────────────────────────────────────────
 
-const AUDIENCES = [
-    {
-        icon: Briefcase,
-        who: 'Freelance designers',
-        body: 'Present like a studio. Close an identity project with a deck that shows the logo working — not a zip file and an email.',
-        points: ['A guidelines PDF to hand over', 'Live motion and 3D in the pitch', 'Minutes instead of an afternoon in layout'],
-    },
-    {
-        icon: Building2,
-        who: 'Studios and agencies',
-        body: 'One standard for every project. Every identity your team ships gets the same structure and polish, so the time goes into the work.',
-        points: ['A consistent first draft every time', 'Edit per client, keep the system', 'Show options by swapping palettes'],
-    },
-    {
-        icon: Users,
-        who: 'In-house brand teams',
-        body: 'The brand, in one place. Give marketing, sales and partners a deck that shows the mark, the colours and the type the right way.',
-        points: ['Colour codes for print and screen', 'Clear-space and minimum-size rules', 'Present it at the next all-hands'],
-    },
+const WHO = [
+    { who: 'Freelance designers', body: 'End the project with a deck that shows the logo at work, in place of a zip file and an email.' },
+    { who: 'Studios and agencies', body: 'Start every identity from the same structure, then spend the afternoon on the work and not the layout.' },
+    { who: 'In-house brand teams', body: 'Give everyone one place to check the mark, the colour codes and the type before they use them.' },
 ]
 
-function AudienceCard({ a, index }: { a: (typeof AUDIENCES)[number]; index: number }) {
-    const ref = useRef<HTMLDivElement>(null)
-    // The cards fan in from a slight rotation as the row arrives.
-    const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.55'] })
-    const rotate = useTransform(scrollYProgress, [0, 1], [(index - 1) * 6, 0])
-    const y = useTransform(scrollYProgress, [0, 1], [80 + Math.abs(index - 1) * 40, 0])
-    const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1])
+export function Who() {
     return (
-        <motion.div ref={ref} style={{ rotate, y, opacity }}>
-            <div className="group flex h-full flex-col rounded-2xl bg-white/[0.025] p-8 ring-1 ring-white/[0.07] transition-all duration-300 hover:-translate-y-1.5 hover:bg-white/[0.04] hover:ring-white/20">
-                <div className="flex items-center justify-between">
-                    <span className="grid size-11 place-items-center rounded-xl bg-white/[0.04] text-zinc-400 ring-1 ring-white/10 transition-all duration-500 group-hover:rotate-[-8deg] group-hover:bg-[#FF4800] group-hover:text-white group-hover:ring-[#FF4800]">
-                        <a.icon size={19} strokeWidth={1.6} />
-                    </span>
-                    <ArrowUpRight size={18} className="text-zinc-700 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-300" />
-                </div>
-                <h3 className="mt-10 text-[24px] tracking-tight text-zinc-50">{a.who}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-zinc-400">{a.body}</p>
-                <ul className="mt-7 space-y-2.5 border-t border-white/[0.06] pt-6">
-                    {a.points.map((p) => (
-                        <li key={p} className="flex items-center gap-2.5 text-[14px] text-zinc-300">
-                            <span className="size-1 rounded-full bg-[#FF4800] transition-transform duration-300 group-hover:scale-150" />
-                            {p}
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </motion.div>
-    )
-}
-
-export function Audiences() {
-    return (
-        <section id="who" className="px-6 py-32">
-            <div className="mx-auto max-w-6xl">
-                <RevealHeading text="Made for the people" muted="who present brands." className={cn(H2, 'max-w-2xl')} />
-                <div className="mt-16 grid gap-5 md:grid-cols-3">
-                    {AUDIENCES.map((a, i) => <AudienceCard key={a.who} a={a} index={i} />)}
-                </div>
+        <section id="who" className="scroll-mt-14 border-y border-black/15">
+            <div className="mx-auto grid max-w-[1280px] divide-y divide-black/15 px-5 md:grid-cols-3 md:divide-x md:divide-y-0 lg:px-8">
+                {WHO.map((w) => (
+                    <div key={w.who} className="py-12 md:px-8 md:py-20 md:first:pl-0 md:last:pr-0">
+                        <h2 className="text-[24px] font-medium leading-tight tracking-[-0.03em]">{w.who}</h2>
+                        <p className="mt-3 max-w-[36ch] text-[16px] leading-relaxed text-neutral-600">{w.body}</p>
+                    </div>
+                ))}
             </div>
         </section>
     )
 }
 
-// ── Works with ─────────────────────────────────────────────
-
-export function Ecosystem() {
-    return (
-        <section className="px-6 py-32">
-            <div className="mx-auto max-w-6xl">
-                <RevealHeading text="Part of a family of tools" muted="for designers." className={cn(H2, 'max-w-2xl')} />
-                <div className="mt-14 grid gap-5 md:grid-cols-2">
-                    <motion.a
-                        {...reveal(0)}
-                        href="https://github.com/Doodle-GitPush/justmytype"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group relative overflow-hidden rounded-2xl bg-white/[0.025] p-8 ring-1 ring-white/[0.07] transition-all duration-300 hover:bg-white/[0.04] hover:ring-white/20"
-                    >
-                        <div className="flex items-start justify-between">
-                            {/* The specimen swaps faces on hover */}
-                            <span className="relative block h-12 w-20 overflow-hidden text-[44px] leading-none text-zinc-100">
-                                <span className="absolute inset-0 font-serif transition-transform duration-500 ease-out group-hover:-translate-y-full">Aa</span>
-                                <span className="absolute inset-0 translate-y-full font-sans font-semibold text-[#FF4800] transition-transform duration-500 ease-out group-hover:translate-y-0">Aa</span>
-                            </span>
-                            <ArrowUpRight size={18} className="text-zinc-600 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-200" />
-                        </div>
-                        <h3 className="mt-8 text-[22px] tracking-tight text-zinc-50">JustMyType</h3>
-                        <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-zinc-400">
-                            A font-pairing playground with ~1,900 Google Fonts. Find a pairing, hit Send, and it becomes your deck’s typography — axes and OpenType features included.
-                        </p>
-                    </motion.a>
-                    <motion.div {...reveal(1)} className="group relative overflow-hidden rounded-2xl bg-white/[0.025] p-8 ring-1 ring-white/[0.07] transition-all duration-300 hover:ring-white/20">
-                        <span className="flex -space-x-3" aria-hidden>
-                            {['#FF4800', '#6D28D9', '#0369A1'].map((c, i) => (
-                                <span
-                                    key={c}
-                                    className="size-8 rounded-full ring-2 ring-[#0D0D0E] transition-transform duration-500 ease-out group-hover:translate-x-[var(--dx)]"
-                                    style={{ background: c, ['--dx' as string]: `${i * 6}px` }}
-                                />
-                            ))}
-                        </span>
-                        <h3 className="mt-8 text-[22px] tracking-tight text-zinc-50">SkidLab</h3>
-                        <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-zinc-400">
-                            A lab of customisable shaders, coming soon. Its presets will plug straight into your deck’s motion backgrounds.
-                        </p>
-                    </motion.div>
-                </div>
-            </div>
-        </section>
-    )
-}
-
-// ── FAQ ────────────────────────────────────────────────────
+// ── Questions ──────────────────────────────────────────────
 
 const FAQS = [
-    { q: 'What file do I need?', a: 'An SVG of your logo — the vector export from Illustrator, Figma, Affinity or Inkscape. Multi-colour logos, gradients, outlines and class-based styles all work.' },
-    { q: 'Where is my work saved?', a: 'In your browser, on this device. There’s no account and your deck isn’t stored on a server. The one thing that leaves your browser: to draft the Story page, a small image of your logo is sent to an AI model for analysis.' },
-    { q: 'What do I get when I export?', a: 'A PDF with one 1920 × 1080 page per slide, rendered from the same components you see on screen — your fonts, a still of the motion background and the 3D render included.' },
-    { q: 'Will it change my logo?', a: 'No. Pages set to “original colours” show your artwork untouched. One-colour pages recolour the shapes for contrast — the same way you’d show a mono version in guidelines.' },
-    { q: 'Can I use my own fonts?', a: 'Choose from six starter pairings, or pick any Google Fonts pairing in JustMyType and send it across. Uploading your own font files isn’t supported yet.' },
-    { q: 'Does it work on a phone?', a: 'You can view, edit and present on a phone, but the studio is designed for a laptop or desktop screen.' },
+    { q: 'What file do I need?', a: 'An SVG of your logo, exported from Illustrator, Figma, Affinity or Inkscape. Multi-colour logos, gradients and outlines all work.' },
+    { q: 'Where is my work saved?', a: 'In this browser, on this device. There’s no account, and your deck isn’t stored on a server. One thing does leave the browser: to draft the Story page, a small image of your logo is sent to an AI model.' },
+    { q: 'What do I get when I export?', a: 'A PDF with one 1920 × 1080 page per slide, matching what you see on screen. Moving backgrounds are captured as stills.' },
+    { q: 'Will it change my logo?', a: 'No. Pages set to original colours show your artwork untouched. One-colour pages recolour the shapes for contrast, as a mono version would.' },
+    { q: 'Can I use my own fonts?', a: 'Any Google Fonts pairing, through JustMyType. Uploading font files isn’t supported yet.' },
+    { q: 'Does it work on a phone?', a: 'You can view, edit and present on one. The studio is designed for a laptop or a desktop screen.' },
 ]
 
-function FaqItem({ q, a, open, onToggle, index }: { q: string; a: string; open: boolean; onToggle: () => void; index: number }) {
+export function Questions() {
+    const [open, setOpen] = useState<number | null>(null)
     return (
-        <motion.div {...reveal(index * 0.6)} className="border-b border-white/[0.07]">
-            <button type="button" aria-expanded={open} onClick={onToggle} className="group flex w-full items-center justify-between gap-6 py-6 text-left">
-                <span className={cn('text-[18px] tracking-tight transition-all duration-300', open ? 'text-zinc-50' : 'text-zinc-300 group-hover:translate-x-1.5 group-hover:text-zinc-50')}>{q}</span>
-                <span className={cn('grid size-8 shrink-0 place-items-center rounded-full ring-1 transition-all duration-300', open ? 'rotate-45 bg-[#FF4800] text-white ring-[#FF4800]' : 'text-zinc-500 ring-white/10 group-hover:rotate-90 group-hover:ring-white/25')}>
-                    <Plus size={14} />
-                </span>
-            </button>
-            <AnimatePresence initial={false}>
-                {open && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="overflow-hidden">
-                        <motion.p initial={{ y: -8 }} animate={{ y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="max-w-2xl pb-6 text-[15px] leading-relaxed text-zinc-400">{a}</motion.p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </motion.div>
+        <section id="questions" className="mx-auto grid max-w-[1280px] scroll-mt-14 gap-10 px-5 py-28 lg:grid-cols-[5fr_7fr] lg:gap-16 lg:px-8 lg:py-40">
+            <h2 className={H2}>Questions</h2>
+            <div className="border-t border-black/15">
+                {FAQS.map((f, i) => (
+                    <div key={f.q} className="border-b border-black/15">
+                        <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="group flex w-full items-center justify-between gap-6 py-5 text-left text-[18px] font-medium tracking-[-0.015em]">
+                            {f.q}
+                            <span aria-hidden className="relative size-3 shrink-0">
+                                <span className="absolute left-0 top-[5px] h-[2px] w-3 bg-black" />
+                                <span className={cn('absolute left-[5px] top-0 h-3 w-[2px] bg-black transition-transform duration-200', open === i && 'scale-y-0')} />
+                            </span>
+                        </button>
+                        <AnimatePresence initial={false}>
+                            {open === i && (
+                                <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+                                    <p className="max-w-[62ch] pb-6 text-[16px] leading-relaxed text-neutral-600">{f.a}</p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                ))}
+            </div>
+        </section>
     )
 }
 
-export function Faq() {
-    const [open, setOpen] = useState<number | null>(0)
+// ── Close ──────────────────────────────────────────────────
+
+/** The last thing on the page is somewhere to put your logo. */
+export function Close() {
+    const { choose, dragging } = useLogoDrop()
     return (
-        <section id="faq" className="px-6 py-32">
-            <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <div className="lg:sticky lg:top-28 lg:self-start">
-                    <RevealHeading text="Questions," muted="answered." className={H2} />
-                </div>
-                <div className="border-t border-white/[0.07]">
-                    {FAQS.map((f, i) => <FaqItem key={f.q} {...f} index={i} open={open === i} onToggle={() => setOpen(open === i ? null : i)} />)}
+        <section className="relative h-[min(86vh,760px)] border-t border-black">
+            <DitherField full={dragging} className="absolute inset-0" />
+            <div className="pointer-events-none absolute inset-0 grid place-items-center px-5">
+                <div className="pointer-events-auto bg-white px-8 py-10 text-center sm:px-14 sm:py-12">
+                    <h2 className={H2}>Drop your logo here</h2>
+                    <p className="mt-4 text-[17px] text-neutral-600">Or anywhere else on this page.</p>
+                    <button type="button" onClick={choose} className="btn btn-lg btn-solid mt-8">Choose an SVG</button>
                 </div>
             </div>
         </section>
     )
 }
 
-// ── Footer ─────────────────────────────────────────────────
-
-const WORDMARK = 'OnYourMark'.split('')
-
-/** A letter of the closing wordmark, rising as the page reaches its end. */
-function WordmarkLetter({ ch, i, progress }: { ch: string; i: number; progress: MotionValue<number> }) {
-    const start = i * 0.045
-    const y = useTransform(progress, [start, start + 0.5], ['100%', '0%'])
+export function Footer() {
     return (
-        <span className="inline-block overflow-hidden align-bottom">
-            <motion.span style={{ y }} className="inline-block">{ch}</motion.span>
-        </span>
-    )
-}
-
-export function Footer({ mark }: { mark: React.ReactNode }) {
-    const ref = useRef<HTMLElement>(null)
-    const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] })
-    return (
-        <footer ref={ref} className="overflow-hidden border-t border-white/[0.06] px-6 pt-12">
-            <div className="mx-auto flex max-w-6xl flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-2.5 text-[14px] text-zinc-300">
-                    {mark}
-                    <span className="text-zinc-500">Brand decks from one SVG.</span>
-                </div>
-                <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-zinc-500">
-                    {[['#features', 'Features'], ['#how', 'How it works'], ['#faq', 'FAQ']].map(([href, label]) => (
-                        <a key={href} href={href} className="transition-colors hover:text-zinc-200">{label}</a>
-                    ))}
-                    <Link href="/studio" className="group flex items-center gap-1 text-zinc-300 transition-colors hover:text-white">
-                        Studio <ArrowRight size={12} className="transition-transform duration-300 group-hover:translate-x-0.5" />
-                    </Link>
+        <footer className="border-t border-black">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+                <Wordmark />
+                <nav aria-label="Footer" className="flex gap-6 font-mono text-[12.5px]">
+                    <Link href="/studio" className="dlink">Studio</Link>
+                    <a href={JMT} target="_blank" rel="noopener noreferrer" className="dlink">JustMyType</a>
                 </nav>
-            </div>
-            <div aria-hidden className="mx-auto mt-16 max-w-6xl select-none whitespace-nowrap text-center text-[min(14vw,12.5rem)] font-semibold leading-[0.8] tracking-[-0.06em] text-zinc-100">
-                {WORDMARK.map((ch, i) => <WordmarkLetter key={i} ch={ch} i={i} progress={scrollYProgress} />)}
-            </div>
-            <div className="mx-auto flex max-w-6xl justify-between py-6 text-[12px] text-zinc-700">
-                <span>© {new Date().getFullYear()} OnYourMark</span>
-                <span>Made for designers who present their work.</span>
             </div>
         </footer>
     )

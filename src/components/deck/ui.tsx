@@ -11,9 +11,9 @@ export function IconButton({ label, className, children, ...props }: { label: st
             aria-label={label}
             title={label}
             className={cn(
-                'grid place-items-center size-7 rounded-md text-zinc-500 transition-[color,background-color,transform] duration-150',
-                'hover:text-zinc-100 hover:bg-white/[0.07] active:scale-90 disabled:opacity-25 disabled:pointer-events-none',
-                'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40',
+                'grid place-items-center size-7 rounded-md text-neutral-600 transition-[color,background-color,transform] duration-150',
+                'hover:text-black hover:bg-black/5 active:scale-90 disabled:opacity-25 disabled:pointer-events-none',
+                'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-black',
                 className,
             )}
             {...props}

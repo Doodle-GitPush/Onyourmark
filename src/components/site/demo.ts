@@ -1,32 +1,33 @@
 "use client"
 
 import { useEffect, useState } from 'react'
+import { MARK_ORANGE, MARK_SVG } from '@/components/Mark'
 import { Brand, MotionPreset, createBrand } from '@/lib/brand'
 import { Page, PageTemplate, createPage } from '@/lib/deck'
 import { PAIRINGS } from '@/lib/fonts'
-import { SAMPLE_SVG } from '@/lib/svg'
 
-/** Palettes the site's demos cycle through — each a primary and an accent. */
+/** Palettes the demo deck can wear — each a primary and an accent. */
 export const PALETTES = [
-    { name: 'Ember', colors: ['#FF4800', '#1B1B3A'] },
+    { name: 'Signal', colors: [MARK_ORANGE, '#141414'] },
     { name: 'Grove', colors: ['#0B7A75', '#F2A900'] },
-    { name: 'Iris', colors: ['#6D28D9', '#F472B6'] },
-    { name: 'Tide', colors: ['#0369A1', '#F97316'] },
+    { name: 'Iris', colors: ['#5B2BE0', '#FF8AC4'] },
+    { name: 'Tide', colors: ['#0057D9', '#FFB800'] },
 ] as const
 
-/** The sample brand every demo on the site is drawn from, rendered with the
- *  studio's own slide component — so what the site shows is the product. */
-export function demoBrand({ palette = 0, pairing = 0, motion = 'flow' as MotionPreset } = {}): Brand {
-    const brand = createBrand(SAMPLE_SVG, 'Northpoint.svg', [...PALETTES[palette].colors])
+/** The site's demo is OnYourMark's own deck, drawn with the studio's slide
+ *  component — so what the site shows is the product. */
+export function demoBrand({ palette = 0, pairing = 1, motion = 'flow' as MotionPreset } = {}): Brand {
+    const brand = createBrand(MARK_SVG, 'onyourmark.svg', [...PALETTES[palette].colors])
+    brand.name = 'OnYourMark'
     brand.type = PAIRINGS[pairing].type
-    brand.motion = { preset: motion, speed: 1 }
+    brand.motion = { preset: motion, speed: 1, texture: 'dither' }
     brand.insight = {
-        brandName: 'Northpoint',
-        tagline: 'Find your bearing.',
-        meaning: 'A circle that opens to the north-east — a compass rose reduced to two shapes. Steady, direct, and always pointing somewhere.',
-        personality: ['Direct', 'Calm', 'Curious', 'Precise'],
+        brandName: 'OnYourMark',
+        tagline: 'Eight dots, one starting line.',
+        meaning: 'A ring of eight equal circles with the middle left open. It has no front and no first place, only a shared moment before things begin.',
+        personality: ['Ready', 'Even', 'Open', 'Quick'],
         colorStory: '',
-        industry: 'Travel',
+        industry: 'Design software',
     }
     return brand
 }
@@ -49,17 +50,4 @@ export function useCycle(count: number, ms: number, running = true) {
         return () => clearInterval(id)
     }, [count, ms, running])
     return i
-}
-
-/** Matches a media query once mounted; null before (and during SSR). */
-export function useMedia(query: string) {
-    const [match, setMatch] = useState<boolean | null>(null)
-    useEffect(() => {
-        const mq = window.matchMedia(query)
-        const update = () => setMatch(mq.matches)
-        update()
-        mq.addEventListener('change', update)
-        return () => mq.removeEventListener('change', update)
-    }, [query])
-    return match
 }
