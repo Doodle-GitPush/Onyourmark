@@ -26,7 +26,8 @@ const INSIDE: { name: string; body: React.ReactNode; page: PageTemplate }[] = [
     { name: 'Mockups', page: 'inuse', body: 'A business card, a shirt, screens, a mug and a letterhead, painted in your colours with the light kept as it was. Then a whole wall.' },
     { name: 'Colour', page: 'palette', body: 'Up to six colours, listed in HEX, RGB and CMYK. Change one and the shirt changes too.' },
     { name: 'Typography', page: 'type', body: <>Six pairings to start from, or any of about 1,900 Google Fonts through <a href={JMT} target="_blank" rel="noopener noreferrer" className="dlink text-black">JustMyType</a>.</> },
-    { name: 'Motion', page: 'motion', body: 'Five moving backgrounds in your colours, dithered or smooth. More are coming from SkidLab.' },
+    { name: 'Effects', page: 'effects', body: 'Halftone, engraving, glitch, ASCII and eight more, drawn live from the shape of your logo. Save one as a 4K image or a video.' },
+    { name: 'Motion', page: 'motion', body: 'Ten moving backgrounds in your colours, dithered or smooth. More are coming from SkidLab.' },
     { name: '3D', page: 'three', body: 'Your logo as an object in chrome, glass, gold, matte or holographic, with its own lighting desk.' },
     { name: 'Story', page: 'story', body: 'A tagline and a short text about the mark. AI writes the draft and you have the last word.' },
 ]

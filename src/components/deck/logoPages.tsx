@@ -3,11 +3,13 @@
 import React, { useEffect, useRef, useSyncExternalStore } from 'react'
 import { Brand, accentOf, primaryOf } from '@/lib/brand'
 import { INK, PAPER, alpha, contrast, contrastOn, luminance, mix } from '@/lib/color'
+import { EFFECTS, EFFECT_INFO, newEffect } from '@/lib/effects'
 import { LogoGeometry, logoGeometry } from '@/lib/geometry'
 import { Scene, mockupFor, mockupKey, onMockup, requestMockup } from '@/lib/mockups'
 import { logoUrl, svgAspect } from '@/lib/svg'
 import { Editable } from './Editable'
-import { Ctx, Label, Logo, SLIDE_H, UI_FONT, logoIn, rise, u } from './slideKit'
+import { EffectStill, LogoEffect, logoBox, shotFor } from './LogoEffect'
+import { Ctx, Label, Logo, SLIDE_H, UI_FONT, logoIn, rise, secondInk, u } from './slideKit'
 
 /**
  * Pages worked out from the logo alone. Nothing here asks the user for
@@ -277,23 +279,17 @@ export function Misuse({ brand, index }: Ctx) {
 
 // ── Crop and pattern ──────────────────────────────────────
 
-/** A second colour for a page: the accent if it shows, else a shift of the
- *  page's own colour. */
-function second(brand: Brand, bg: string) {
-    const options = [accentOf(brand), primaryOf(brand)].filter((c) => contrast(c, bg) >= 1.35)
-    return options[0] ?? mix(bg, contrastOn(bg), 0.16)
-}
-
-export function Crop({ page, brand, bgHex, fg }: Ctx) {
+export function Crop({ page, brand, bgHex, fg, mode, active }: Ctx) {
     const svg = brand.logo.svg
-    const aspect = svgAspect(svg)
-    // Sized by its shorter side, so a wordmark fills the page like a symbol.
-    const zoom = (page.logoSize ?? 40) / 40
-    const h = (aspect >= 1 ? 92 / Math.sqrt(aspect) : 92) * zoom
+    const { left, top, w, h } = logoBox(page, brand)
     const small = logoIn(brand, 9, 5)
     return (
         <>
-            <Logo svg={svg} mono={second(brand, bgHex)} className="rise absolute max-w-none" style={{ height: u(h), width: u(h * aspect), left: u(aspect > 2 ? 12 : 34), top: u(SLIDE_H / 2 - h * 0.42), ...rise(0) }} />
+            {page.effect ? (
+                <LogoEffect mode={mode} active={active} shot={shotFor(page, brand, page.effect)} />
+            ) : (
+                <Logo svg={svg} mono={secondInk(brand, bgHex)} className="rise absolute max-w-none" style={{ height: u(h), width: u(w), left: u(left), top: u(top), ...rise(0) }} />
+            )}
             <Logo svg={svg} mono={fg} className="rise absolute" style={{ left: u(5), top: u(5), width: small.width, height: small.height, ...rise(2) }} />
             <span className="absolute" style={{ left: u(5), bottom: u(4), fontSize: u(1.05), fontFamily: UI_FONT }}>{brand.name}</span>
         </>
@@ -309,7 +305,7 @@ export function Pattern({ page, brand, bgHex, fg }: Ctx) {
     // colour, so the eye finds diagonals.
     const cols = Math.ceil(100 / cw) + 2
     const rows = Math.ceil(SLIDE_H / ch) + 2
-    const [a, b] = [fg, second(brand, bgHex)].map((c) => `url("${logoUrl(svg, c)}")`)
+    const [a, b] = [fg, secondInk(brand, bgHex)].map((c) => `url("${logoUrl(svg, c)}")`)
     return (
         <div className="absolute inset-0 overflow-hidden">
             {Array.from({ length: Math.min(rows, 40) }, (_, r) => (
@@ -327,6 +323,23 @@ export function Pattern({ page, brand, bgHex, fg }: Ctx) {
                             }}
                         />
                     ))}
+                </div>
+            ))}
+        </div>
+    )
+}
+
+/** Every effect on one page. */
+export function EffectSheet({ brand, bgHex, fg }: Ctx) {
+    const size = logoIn(brand, 46, 27)
+    const box = { x: 0.5, y: 0.26, w: size.w / 100, h: size.h / 100 }
+    const second = secondInk(brand, bgHex, fg)
+    return (
+        <div className="absolute inset-0 grid grid-cols-4 grid-rows-3">
+            {EFFECTS.map((id, i) => (
+                <div key={id} className="rise relative overflow-hidden" style={{ boxShadow: `0 0 0 ${u(0.04)} ${alpha(fg, 0.16)}`, ...rise(i * 0.6) }}>
+                    <EffectStill className="absolute inset-0" shot={{ svg: brand.logo.svg, effect: newEffect(id), ink: fg, second, box }} />
+                    <span className="absolute" style={{ left: u(1.2), bottom: u(0.9), fontFamily: MONO, fontSize: u(0.72), color: alpha(fg, 0.7) }}>{EFFECT_INFO[id].label}</span>
                 </div>
             ))}
         </div>

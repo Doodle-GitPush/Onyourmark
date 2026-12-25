@@ -23,6 +23,7 @@ uniform vec3 u_b;
 uniform vec3 u_bg;
 uniform float u_dither;
 ${BAYER_GLSL}
+#define PI 3.14159265
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float noise(vec2 p){
   vec2 i = floor(p), f = fract(p);
@@ -60,6 +61,17 @@ vec3 finish(vec3 col, vec2 uv){
   return clamp(col, 0., 1.);
 }
 `
+
+/** Shorthands every body below opens with. */
+const FRAME = `
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_res;
+  vec2 p = (gl_FragCoord.xy - .5 * u_res) / u_res.y;
+  float t = u_time * .2;
+  vec3 col = u_bg;`
+const END = `
+  gl_FragColor = vec4(finish(col, uv), 1.);
+}`
 
 const BODIES: Record<MotionPreset, string> = {
     // Domain-warped noise — slow liquid colour.
@@ -140,6 +152,39 @@ void main(){
   vec3 col = mix(u_bg, mix(u_a, u_b, n), d);
   gl_FragColor = vec4(finish(col, uv), 1.);
 }`,
+    // Rings from two drops, crossing.
+    ripple: `${FRAME}
+  float a = length(p - vec2(-.45, .1)), b = length(p - vec2(.5, -.15));
+  float wa = .5 + .5 * sin(a * 26. - t * 6.), wb = .5 + .5 * sin(b * 22. - t * 5.);
+  col = mix(col, u_a, wa * exp(-a * 1.1));
+  col = mix(col, u_b, wb * exp(-b * 1.4) * .85);${END}`,
+    // Falling into a turning well.
+    tunnel: `${FRAME}
+  p += vec2(sin(t * .7), cos(t * .5)) * .12;
+  float r = length(p) + 1e-3, a = atan(p.y, p.x);
+  float v = .5 + .5 * sin(3. / (r + .12) + t * 5. + sin(a * 3. + t) * .8);
+  float w = .5 + .5 * sin(a * 6. + 2.2 / (r + .1) - t * 2.);
+  col = mix(col, mix(u_a, u_b, w), v * smoothstep(.02, .5, r));${END}`,
+    // Slow interference, big soft shapes.
+    plasma: `${FRAME}
+  float v = sin(p.x * 4. + t * 2.) + sin(p.y * 5. - t * 1.6) + sin((p.x + p.y) * 4. + t) + sin(length(p + vec2(sin(t), cos(t)) * .4) * 9.);
+  v *= .25;
+  col = mix(col, u_a, smoothstep(-.3, .5, v));
+  col = mix(col, u_b, smoothstep(.1, .8, sin(v * PI + t)));${END}`,
+    // Streaks falling at their own speeds.
+    rain: `${FRAME}
+  float n = floor(uv.x * 64.), s = hash(vec2(n, 3.));
+  float y = fract(uv.y + t * (.35 + s * 1.1) + s * 7.);
+  float len = .25 + .6 * hash(vec2(n, 9.));
+  float v = smoothstep(len, 0., y) * step(.12, s);
+  col = mix(col, mix(u_a, u_b, step(.6, hash(vec2(n, 17.)))), v);${END}`,
+    // A checkerboard on moving cloth.
+    checks: `${FRAME}
+  vec2 q = p * 5.;
+  q += .55 * vec2(sin(q.y * .9 + t * 2.), cos(q.x * .8 - t * 1.7));
+  float c = mod(floor(q.x) + floor(q.y), 2.);
+  float shade = .55 + .45 * sin(q.x * .9 + q.y * .7 + t * 2.);
+  col = mix(mix(col, u_b, shade * .55), u_a, c * (.45 + .55 * shade));${END}`,
 }
 
 export const fragmentFor = (preset: MotionPreset) => HEADER + (BODIES[preset] ?? BODIES.flow)
@@ -150,4 +195,9 @@ export const MOTION_LABELS: Record<MotionPreset, string> = {
     orb: 'Orb',
     waves: 'Waves',
     grid: 'Halftone',
+    ripple: 'Ripple',
+    tunnel: 'Tunnel',
+    plasma: 'Plasma',
+    rain: 'Rain',
+    checks: 'Checks',
 }

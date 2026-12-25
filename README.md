@@ -24,7 +24,10 @@ full screen, and export as a PDF.
   [JustMyType](https://github.com/Doodle-GitPush/justmytype) by pasting its
   share link (or arriving through its "Send to OnYourMark" button, which
   opens `/studio?jmt=<share link>`).
-- **Motion.** Five shader backgrounds in the brand colours, dithered to
+- **Effects.** Twelve live treatments of the logo (halftone, engraving,
+  glitch, ASCII…) for cover, logo and crop pages, each with strength, size
+  and speed. Any of them downloads as a transparent 4K PNG or a video.
+- **Motion.** Ten shader backgrounds in the brand colours, dithered to
   flat ink or blended smooth; any
   cover, logo, story or text page can sit on one.
 - **3D studio.** The logo extruded as an object, with materials, lighting and
@@ -56,6 +59,7 @@ the page keeps its starter copy and everything else works.
 | `src/lib/svg.ts` | Logo preparation: sanitising, colour extraction, one-colour variants |
 | `src/lib/geometry.ts` | Reads outlines, anchor points and handles out of the SVG |
 | `src/lib/mockups.ts` | Repaints white objects in photographs, keeping their light |
+| `src/lib/effects.ts` | Logo effects (GLSL), their renderer, stills and downloads |
 | `src/lib/shaders.ts` | The motion presets (GLSL) |
 | `src/lib/justmytype.ts` | Reads JustMyType share links |
 | `src/components/deck/Slide.tsx` | Draws any page. Sized entirely in `cqw`, so the same markup is a thumbnail, an editor page, a full-screen slide and a PDF page |

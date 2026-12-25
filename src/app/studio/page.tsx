@@ -160,8 +160,9 @@ export default function Home() {
   }, [brand, pages, actions, analyze])
 
   // ── Pages ───────────────────────────────────────────────
-  const addPage = useCallback((template: PageTemplate, index: number) => {
+  const addPage = useCallback((template: PageTemplate, index: number, patch?: Partial<Page>) => {
     const id = actions.addPage(template, index)
+    if (patch) actions.patchPage(id, patch)
     setView('deck')
     // After the new page has been laid out.
     setTimeout(() => scrollToPage(id), 80)
@@ -290,7 +291,9 @@ export default function Home() {
               panel={panel}
               onPanel={setPanel}
               onLogoFile={replaceLogo}
-              onAddMotionPage={() => addPage('motion', activeIndex + 1)}
+              page={pages[activeIndex]}
+              onAddPage={(t, patch) => addPage(t, activeIndex + 1, patch)}
+              onError={notify}
             />
           </main>
         ) : (

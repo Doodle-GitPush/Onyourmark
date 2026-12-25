@@ -6,7 +6,7 @@ import { jsPDF } from 'jspdf'
 import type { Brand } from '@/lib/brand'
 import type { Page } from '@/lib/deck'
 import { whenFontReady } from '@/lib/fonts'
-import { mockupsSettled } from '@/lib/mockups'
+import { settled } from '@/lib/pending'
 import { Slide } from './Slide'
 
 const W = 1920
@@ -18,7 +18,7 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => req
 /** How long a page needs before its picture is taken: a shader has to
  *  compile and draw; the rest only have to lay out. (The 3D page reports
  *  for itself when it has drawn — see `ready` below.) */
-const settleTime = (page: Page) => (page.kind === 'three' ? 300 : page.bg === 'motion' ? 500 : 60)
+const settleTime = (page: Page) => (page.kind === 'three' ? 300 : page.bg === 'motion' || page.effect ? 500 : 60)
 
 /** The longest a 3D page gets to load three.js and render before the
  *  export moves on without it. */
@@ -72,9 +72,9 @@ export function PdfExporter({ onProgress, onDone, ...props }: PdfExporterProps) 
             if (page.kind === 'three' && ready.current.id !== page.id) {
                 await Promise.race([new Promise<void>((resolve) => { ready.current.notify = resolve }), wait(THREE_TIMEOUT)])
             }
-            // Photographs are painted off to the side; let them finish.
+            // Photos and effect artwork are prepared off to the side.
             await wait(20)
-            await mockupsSettled()
+            await settled()
             await nextFrame()
             await wait(settleTime(page))
             if (cancelled) return

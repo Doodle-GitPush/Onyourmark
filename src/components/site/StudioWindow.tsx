@@ -3,15 +3,15 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Mark } from '@/components/Mark'
-import { MotionStill } from '@/components/deck/ShaderCanvas'
+import { EffectStill, shotFor } from '@/components/deck/LogoEffect'
 import { Slide } from '@/components/deck/Slide'
 import { Dissolve, DissolveSwitch } from '@/components/dither/Dissolve'
-import { BG_MOTION, MOTION_PRESETS, accentOf, primaryOf } from '@/lib/brand'
-import { cmykLabel, rgbLabel } from '@/lib/color'
+import { BG_MOTION } from '@/lib/brand'
+import { INK, cmykLabel, rgbLabel } from '@/lib/color'
 import { PageTemplate, pageLabel } from '@/lib/deck'
 import { ditherFill } from '@/lib/dither'
+import { EFFECTS, EFFECT_INFO, newEffect } from '@/lib/effects'
 import { PAIRINGS, loadFont } from '@/lib/fonts'
-import { MOTION_LABELS } from '@/lib/shaders'
 import { logoUrl } from '@/lib/svg'
 import { cn } from '@/lib/utils'
 import { DECK_ORDER, PALETTES, demoBrand, demoPage, useCycle } from './demo'
@@ -22,14 +22,14 @@ export const STAGES = [
     { id: 'edit', name: 'Edit', title: 'Click a line to rewrite it', body: 'Text is edited on the page itself. Add, duplicate, reorder or remove pages, and undo when you change your mind.' },
     { id: 'colour', name: 'Colour', title: 'Change a colour once', body: 'The palette lives in one place. Every page, swatch and colour code follows it.' },
     { id: 'type', name: 'Type', title: 'Set the typefaces once, too', body: 'Start from six pairings, or bring one across from JustMyType.' },
-    { id: 'motion', name: 'Motion', title: 'Put the brand in motion', body: 'Five backgrounds drawn in your own colours. They play while you present and export as stills.' },
+    { id: 'motion', name: 'Effects', title: 'Treat the logo', body: 'Twelve live effects for the mark and ten moving backgrounds. Use them in the deck, or download a 4K image or a video.' },
     { id: 'present', name: 'Present', title: 'Present it, then send the PDF', body: 'Full screen from the browser, and a 1920 × 1080 PDF to leave behind.' },
 ] as const
 
 type StageId = (typeof STAGES)[number]['id']
-type Tab = 'Logo' | 'Colours' | 'Type' | 'Motion'
+type Tab = 'Logo' | 'Colours' | 'Type' | 'Effects'
 
-const TAB_FOR: Record<StageId, Tab> = { import: 'Logo', pages: 'Logo', edit: 'Logo', colour: 'Colours', type: 'Type', motion: 'Motion', present: 'Logo' }
+const TAB_FOR: Record<StageId, Tab> = { import: 'Logo', pages: 'Logo', edit: 'Logo', colour: 'Colours', type: 'Type', motion: 'Effects', present: 'Logo' }
 const pageNo = (t: PageTemplate) => DECK_ORDER.indexOf(t)
 /** Which page the rail and status bar point at. */
 const PAGE_FOR: Record<StageId, number> = { import: 0, pages: 0, edit: pageNo('story'), colour: pageNo('palette'), type: pageNo('type'), motion: pageNo('motion'), present: 0 }
@@ -102,18 +102,19 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
 
     const autoPalette = useCycle(PALETTES.length, 2200, live && id === 'colour' && picked.palette === undefined)
     const autoPairing = useCycle(PAIRINGS.length, 2400, live && id === 'type' && picked.pairing === undefined)
-    const autoPreset = useCycle(MOTION_PRESETS.length, 3400, live && id === 'motion' && picked.preset === undefined)
+    const autoPreset = useCycle(EFFECTS.length, 2600, live && id === 'motion' && picked.preset === undefined)
     const palette = picked.palette ?? autoPalette
     const pairing = picked.pairing ?? (autoPairing + 1) % PAIRINGS.length
-    const preset = MOTION_PRESETS[picked.preset ?? autoPreset]
+    const effect = EFFECTS[picked.preset ?? autoPreset]
 
     const { brand, pages } = useMemo(() => {
-        const brand = demoBrand({ palette, pairing, motion: preset })
+        const brand = demoBrand({ palette, pairing })
         return {
             brand,
             pages: DECK_ORDER.map((t) => demoPage(brand, t, t === 'cover' ? { bg: 'paper', logoMode: 'original' } : t === 'motion' ? { bg: BG_MOTION } : {})),
         }
-    }, [palette, pairing, preset])
+    }, [palette, pairing])
+    const treated = useMemo(() => demoPage(brand, 'effect', { effect: newEffect(effect), title: EFFECT_INFO[effect].label }), [brand, effect])
 
     useEffect(() => {
         if (tab === 'Type') PAIRINGS.forEach((p) => loadFont(p.type.heading))
@@ -204,7 +205,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                                 )}
                                 {view === 'motion' && (
                                     <Fit>
-                                        <div className="overflow-hidden rounded-[3px]">{slideAt(pageNo('motion'), 'display')}</div>
+                                        <div className="overflow-hidden rounded-[3px]"><Slide page={treated} brand={brand} index={pageNo('motion')} mode="display" active={live} entered /></div>
                                     </Fit>
                                 )}
                             </div>
@@ -215,7 +216,7 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                 {/* Inspector */}
                 <div className="flex h-[46%] shrink-0 flex-col border-t border-black/15 lg:h-auto lg:w-[232px] lg:border-l lg:border-t-0">
                     <div className="flex shrink-0 border-b border-black/15 font-mono text-[11px]">
-                        {(['Logo', 'Colours', 'Type', 'Motion'] as Tab[]).map((t) => (
+                        {(['Logo', 'Colours', 'Type', 'Effects'] as Tab[]).map((t) => (
                             <button key={t} type="button" aria-pressed={t === tab} onClick={() => setOpened({ stage, tab: t })} className={cn('flex-1 py-2.5', t === tab ? 'bg-black text-white' : 'text-neutral-600 hover:text-black')}>
                                 {t}
                             </button>
@@ -269,12 +270,12 @@ export function StudioWindow({ stage, live, landed, landing }: StudioWindowProps
                                         ))}
                                     </div>
                                 )}
-                                {t === 'Motion' && (
+                                {t === 'Effects' && (
                                     <div className="grid grid-cols-2 gap-x-2 gap-y-3">
-                                        {MOTION_PRESETS.map((m, i) => (
-                                            <button key={m} type="button" aria-pressed={m === preset} onClick={() => setPicked((s) => ({ ...s, preset: i }))} className="text-left active:scale-[0.97]">
-                                                <MotionStill preset={m} a={primaryOf(brand)} b={accentOf(brand)} className={cn('aspect-video rounded-[3px] outline outline-offset-2', m === preset ? 'outline-2 outline-black' : 'outline-1 outline-transparent hover:outline-black/40')} />
-                                                <span className="mt-1.5 block">{MOTION_LABELS[m]}</span>
+                                        {EFFECTS.map((m, i) => (
+                                            <button key={m} type="button" aria-pressed={m === effect} onClick={() => setPicked((s) => ({ ...s, preset: i }))} className="text-left active:scale-[0.97]">
+                                                <EffectStill shot={{ ...shotFor(treated, brand, newEffect(m)), background: INK }} className={cn('aspect-video rounded-[3px] outline outline-offset-2', m === effect ? 'outline-2 outline-black' : 'outline-1 outline-transparent hover:outline-black/40')} />
+                                                <span className="mt-1.5 block">{EFFECT_INFO[m].label}</span>
                                             </button>
                                         ))}
                                     </div>

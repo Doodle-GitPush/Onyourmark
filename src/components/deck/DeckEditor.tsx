@@ -2,18 +2,19 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useInView } from 'motion/react'
-import { ArrowDown, ArrowUp, Box, Contrast, Copy, Palette, Plus, Sparkles, Trash2, Type } from 'lucide-react'
+import { ArrowDown, ArrowUp, Box, Contrast, Copy, Palette, Plus, Sparkles, Trash2, Type, Wand2 } from 'lucide-react'
 import { BG_INK, BG_MOTION, BG_PAPER, Bg, Brand, accentOf, primaryOf } from '@/lib/brand'
 import { INK, PAPER } from '@/lib/color'
-import { Page, PageTemplate, allowsMotion, hasBg, hasSize, isPresentable, missingTemplates, pageLabel } from '@/lib/deck'
+import { Page, PageTemplate, allowsMotion, hasBg, hasEffect, hasSize, isPresentable, missingTemplates, pageLabel } from '@/lib/deck'
 import type { DeckActions } from '@/lib/useDeck'
+import { EFFECT_INFO } from '@/lib/effects'
 import { ditherFill } from '@/lib/dither'
 import { cn } from '@/lib/utils'
 import { AddMenu } from './AddMenu'
 import { Slide } from './Slide'
 import { EASE, IconButton } from './ui'
 
-export type Panel = 'logo' | 'colors' | 'type' | 'motion'
+export type Panel = 'logo' | 'colors' | 'type' | 'effects'
 
 export const pageDomId = (id: string) => `page-${id}`
 
@@ -169,7 +170,13 @@ function SlideBlock({ page, index, count, brand, deck, isActive, scrollRoot, onO
                     {(page.kind === 'palette' || page.kind === 'colorways') && <TextButton onClick={() => onOpen('colors')}><Palette size={12} />Edit colours</TextButton>}
                     {page.kind === 'type' && <TextButton onClick={() => onOpen('type')}><Type size={12} />{brand.type ? 'Change fonts' : 'Choose fonts'}</TextButton>}
                     {page.kind === 'three' && <TextButton onClick={() => onOpen('studio')}><Box size={12} />Open 3D studio</TextButton>}
-                    {page.bg === BG_MOTION && allowsMotion(page.kind) && <TextButton onClick={() => onOpen('motion')}>Motion</TextButton>}
+                    {page.bg === BG_MOTION && allowsMotion(page.kind) && <TextButton onClick={() => onOpen('effects')}>Motion</TextButton>}
+                    {hasEffect(page.kind) && (
+                        <TextButton onClick={() => onOpen('effects')} aria-label="Effects for this page">
+                            <Wand2 size={12} className={page.effect ? 'text-[#FF4800]' : undefined} />
+                            {page.effect ? EFFECT_INFO[page.effect.id].label : 'Effects'}
+                        </TextButton>
+                    )}
 
                     <Divider />
                     <IconButton label="Move up" disabled={index === 0} onClick={() => deck.movePage(page.id, -1)}><ArrowUp size={14} /></IconButton>

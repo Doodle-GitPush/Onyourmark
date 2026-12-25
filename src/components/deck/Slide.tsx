@@ -12,7 +12,8 @@ import { svgAspect } from '@/lib/svg'
 import { DEFAULT_SCENE_ENV, SceneEnv } from '@/components/Logo3DViewer'
 import { Editable } from './Editable'
 import { MotionStill, ShaderCanvas } from './ShaderCanvas'
-import { AppIcon, Closing, Colorways, Construction, Crop, InUse, Misuse, Pattern, Sizes, Social, Wall } from './logoPages'
+import { LogoEffect, shotFor } from './LogoEffect'
+import { AppIcon, Closing, Colorways, Construction, Crop, EffectSheet, InUse, Misuse, Pattern, Sizes, Social, Wall } from './logoPages'
 import { Ctx, Label, Logo, SLIDE_H, SlideMode, SlideProps, UI_FONT, face, fitLogo, isLive, rise, u } from './slideKit'
 
 // three.js is most of the bundle — only fetched once a 3D page is on screen.
@@ -33,53 +34,66 @@ function MotionLayer({ brand, mode, active }: { brand: Brand; mode: SlideMode; a
     return <ShaderCanvas className="absolute inset-0" preset={preset} a={a} b={b} speed={speed} texture={texture} still={mode === 'export'} />
 }
 
-function Cover({ page, brand, fg, heading, onBrand, onPage, editable }: Ctx) {
+/** Text over an effect sits on the page's own colour, so its lines never run
+ *  through a word. */
+const plate = (page: Page, brand: Brand): React.CSSProperties =>
+    page.effect && page.bg !== BG_MOTION ? { background: resolveBg(brand, page.bg), boxShadow: `0 0 0 ${u(0.7)} ${resolveBg(brand, page.bg)}` } : {}
+
+function Cover({ page, brand, fg, heading, mode, active, onBrand, onPage, editable }: Ctx) {
     const svg = brand.logo.svg
     const size = fitLogo(svgAspect(svg), 26, SLIDE_H * 0.4)
     return (
         <>
-            <div className="absolute inset-0 grid place-items-center">
-                <Logo svg={svg} mono={page.logoMode === 'original' ? undefined : fg} className="rise" style={{ width: size.width, height: size.height, ...rise(0) }} />
-            </div>
+            {page.effect ? (
+                <LogoEffect mode={mode} active={active} shot={shotFor(page, brand, page.effect)} />
+            ) : (
+                <div className="absolute inset-0 grid place-items-center">
+                    <Logo svg={svg} mono={page.logoMode === 'original' ? undefined : fg} className="rise" style={{ width: size.width, height: size.height, ...rise(0) }} />
+                </div>
+            )}
             <div className="absolute flex items-end justify-between" style={{ left: u(5), right: u(5), bottom: u(4.2), gap: u(4) }}>
                 <Editable
                     value={brand.name}
                     onChange={editable ? (name) => onBrand?.({ name }) : undefined}
                     placeholder="Brand name"
                     className="rise"
-                    style={{ ...heading, fontSize: u(2.4), lineHeight: 1.1, letterSpacing: '-0.01em', ...rise(2) }}
+                    style={{ ...heading, fontSize: u(2.4), lineHeight: 1.1, letterSpacing: '-0.01em', ...plate(page, brand), ...rise(2) }}
                 />
                 <Editable
                     value={page.subtitle}
                     onChange={editable ? (subtitle) => onPage?.({ subtitle }) : undefined}
                     placeholder="Subtitle"
                     className="rise text-right"
-                    style={{ fontSize: u(1.05), opacity: 0.7, ...rise(3) }}
+                    style={{ fontSize: u(1.05), color: alpha(fg, 0.7), ...plate(page, brand), ...rise(3) }}
                 />
             </div>
         </>
     )
 }
 
-function LogoPage({ page, brand, fg, index, onPage, editable }: Ctx) {
+function LogoPage({ page, brand, fg, index, mode, active, onPage, editable }: Ctx) {
     const svg = brand.logo.svg
     const size = fitLogo(svgAspect(svg), page.logoSize ?? 30, SLIDE_H * 0.62)
     return (
         <>
-            <div className="absolute inset-0 grid place-items-center">
-                <Logo
-                    svg={svg}
-                    mono={page.logoMode === 'original' ? undefined : fg}
-                    className="rise"
-                    style={{ width: size.width, height: size.height, transition: 'width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), opacity .7s, transform .9s', ...rise(0) }}
-                />
-            </div>
+            {page.effect ? (
+                <LogoEffect mode={mode} active={active} shot={shotFor(page, brand, page.effect)} />
+            ) : (
+                <div className="absolute inset-0 grid place-items-center">
+                    <Logo
+                        svg={svg}
+                        mono={page.logoMode === 'original' ? undefined : fg}
+                        className="rise"
+                        style={{ width: size.width, height: size.height, transition: 'width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), opacity .7s, transform .9s', ...rise(0) }}
+                    />
+                </div>
+            )}
             <div
                 className="absolute flex justify-between uppercase rise"
                 style={{ left: u(5), right: u(5), bottom: u(4), fontSize: u(0.85), letterSpacing: '0.14em', color: alpha(fg, 0.55), fontFamily: UI_FONT, fontWeight: 500, ...rise(2) }}
             >
-                <Editable value={page.title} onChange={editable ? (title) => onPage?.({ title }) : undefined} placeholder="Caption" />
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{String(index + 1).padStart(2, '0')}</span>
+                <Editable value={page.title} onChange={editable ? (title) => onPage?.({ title }) : undefined} placeholder="Caption" style={plate(page, brand)} />
+                <span style={{ fontVariantNumeric: 'tabular-nums', ...plate(page, brand) }}>{String(index + 1).padStart(2, '0')}</span>
             </div>
         </>
     )
@@ -386,6 +400,7 @@ const RENDERERS: Record<Page['kind'], (ctx: Ctx) => React.ReactElement> = {
     app: AppIcon,
     social: Social,
     closing: Closing,
+    effects: EffectSheet,
 }
 
 /** Kinds that don't take a background from the user. */

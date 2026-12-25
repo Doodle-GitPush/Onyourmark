@@ -1,8 +1,8 @@
 "use client"
 
 import React from 'react'
-import { Brand, FontSpec, featureSettings, variationSettings } from '@/lib/brand'
-import { alpha } from '@/lib/color'
+import { Brand, FontSpec, accentOf, featureSettings, primaryOf, variationSettings } from '@/lib/brand'
+import { alpha, contrast, contrastOn, mix } from '@/lib/color'
 import type { Page } from '@/lib/deck'
 import { logoUrl, svgAspect } from '@/lib/svg'
 
@@ -92,3 +92,12 @@ export type Ctx = SlideProps & { fg: string; bgHex: string; heading: React.CSSPr
 
 /** The size a brand's logo comes out at inside a box. */
 export const logoIn = (brand: Brand, maxW: number, maxH: number) => fitLogo(svgAspect(brand.logo.svg), maxW, maxH)
+
+/** A second colour for a page: the accent if it shows, else a shift of the
+ *  page's own colour. Beside an `ink`, it's also one that can be told from it. */
+export function secondInk(brand: Brand, bg: string, ink?: string) {
+    const options = [accentOf(brand), primaryOf(brand)].filter((c) => contrast(c, bg) >= 1.35 && (!ink || contrast(c, ink) >= 1.15))
+    if (options[0]) return options[0]
+    const strong = contrastOn(bg)
+    return ink && contrast(strong, ink) >= 1.35 ? strong : mix(bg, strong, ink ? 0.4 : 0.16)
+}

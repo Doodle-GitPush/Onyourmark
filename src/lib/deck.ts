@@ -1,4 +1,5 @@
 import { BG_INK, BG_MOTION, BG_PAPER, Bg, Brand, uid } from './brand'
+import { Effect, newEffect } from './effects'
 
 export type PageKind =
     | 'cover'
@@ -21,6 +22,7 @@ export type PageKind =
     | 'app'
     | 'social'
     | 'closing'
+    | 'effects'
 
 /** One page of a deck. Deliberately flat: every kind reads the few fields
  *  it cares about, so a patch never has to know which kind it's patching. */
@@ -33,6 +35,8 @@ export interface Page {
     /** Logo pages: width as a percentage of the page. Crop and pattern pages
      *  use it as their scale, with 40 as the size they start at. */
     logoSize?: number
+    /** A live treatment of the logo, on pages that can carry one. */
+    effect?: Effect
     title?: string
     subtitle?: string
     body?: string
@@ -43,7 +47,7 @@ export interface Page {
 
 /** What the "add page" menu offers. `motion` is a logo page on the brand's
  *  moving background rather than a kind of its own. */
-export type PageTemplate = PageKind | 'motion'
+export type PageTemplate = PageKind | 'motion' | 'effect'
 
 export type TemplateGroup = 'The mark' | 'Colour and type' | 'In motion' | 'In use' | 'Words'
 
@@ -60,6 +64,8 @@ export const TEMPLATES: { id: PageTemplate; label: string; hint: string; group: 
     { id: 'colorways', label: 'Colourways', hint: 'Twelve combinations', group: 'Colour and type' },
     { id: 'type', label: 'Typography', hint: 'Heading and body', group: 'Colour and type' },
     { id: 'motion', label: 'Motion', hint: 'A live background', group: 'In motion' },
+    { id: 'effect', label: 'Effect', hint: 'The mark, treated', group: 'In motion' },
+    { id: 'effects', label: 'Effect sheet', hint: 'Twelve at a glance', group: 'In motion' },
     { id: 'three', label: '3D', hint: 'As an object', group: 'In motion' },
     { id: 'inuse', label: 'Mockups', hint: 'Card, shirt, screens, mug', group: 'In use' },
     { id: 'wall', label: 'Wall', hint: 'Painted on a building', group: 'In use' },
@@ -90,6 +96,10 @@ export function createPage(template: PageTemplate, brand: Brand): Page {
             return { id, kind: 'logo', bg: BG_PAPER, logoMode: 'original', logoSize: 30, title: 'Primary mark' }
         case 'motion':
             return { id, kind: 'logo', bg: BG_MOTION, logoMode: 'mono', logoSize: 26, title: 'In motion' }
+        case 'effect':
+            return { id, kind: 'logo', bg: BG_INK, logoMode: 'mono', logoSize: 34, title: 'Halftone', effect: newEffect('halftone') }
+        case 'effects':
+            return { id, kind: 'effects', bg: BG_INK }
         case 'clearspace':
             return { id, kind: 'clearspace', bg: BG_PAPER, body: CLEARSPACE_BODY }
         case 'type':
@@ -135,11 +145,15 @@ export const DEFAULT_ORDER: PageTemplate[] = [
 export const defaultDeck = (brand: Brand): Page[] => DEFAULT_ORDER.map((t) => createPage(t, brand))
 
 /** The template a page came from. */
-export const templateOf = (page: Page): PageTemplate => (page.kind === 'logo' && page.bg === BG_MOTION ? 'motion' : page.kind)
+export const templateOf = (page: Page): PageTemplate => (page.kind !== 'logo' ? page.kind : page.effect ? 'effect' : page.bg === BG_MOTION ? 'motion' : 'logo')
+
+/** Which page of a full deck this one stands for. An effect is something
+ *  done to a page: the Logo page with one on is still the Logo page. */
+const slotOf = (page: Page) => templateOf({ ...page, effect: undefined })
 
 /** What a full deck has and this one doesn't. */
 export function missingTemplates(pages: Page[]) {
-    const have = new Set(pages.map(templateOf))
+    const have = new Set(pages.map(slotOf))
     return DEFAULT_ORDER.filter((t) => !have.has(t))
 }
 
@@ -149,7 +163,7 @@ export function completeDeck(pages: Page[], brand: Brand): Page[] {
     const out = [...pages]
     for (const t of missingTemplates(pages)) {
         const before = DEFAULT_ORDER.slice(0, DEFAULT_ORDER.indexOf(t))
-        const at = out.findLastIndex((p) => before.includes(templateOf(p)))
+        const at = out.findLastIndex((p) => before.includes(slotOf(p)))
         out.splice(at + 1, 0, createPage(t, brand))
     }
     return out
@@ -157,12 +171,14 @@ export function completeDeck(pages: Page[], brand: Brand): Page[] {
 
 /** Short name for a page in the rail and above the slide. */
 export function pageLabel(page: Page) {
-    if (page.kind === 'logo' && page.bg === BG_MOTION) return 'Motion'
-    return TEMPLATES.find((t) => t.id === page.kind)?.label ?? page.kind
+    return TEMPLATES.find((t) => t.id === templateOf(page))?.label ?? page.kind
 }
 
 /** Kinds whose background the user can choose. */
 export const hasBg = (kind: PageKind) => !['variations', 'palette', 'three', 'colorways', 'misuse', 'inuse', 'wall'].includes(kind)
+
+/** Kinds whose logo can carry an effect. */
+export const hasEffect = (kind: PageKind) => kind === 'cover' || kind === 'logo' || kind === 'crop'
 
 /** Kinds with a size slider. */
 export const hasSize = (kind: PageKind) => kind === 'logo' || kind === 'crop' || kind === 'pattern'

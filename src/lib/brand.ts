@@ -38,7 +38,7 @@ export interface BrandColor {
     hex: string
 }
 
-export const MOTION_PRESETS = ['flow', 'aurora', 'orb', 'waves', 'grid'] as const
+export const MOTION_PRESETS = ['flow', 'aurora', 'orb', 'waves', 'grid', 'ripple', 'tunnel', 'plasma', 'rain', 'checks'] as const
 export type MotionPreset = (typeof MOTION_PRESETS)[number]
 
 /** The brand's moving background. Built-in presets for now — SkidLab

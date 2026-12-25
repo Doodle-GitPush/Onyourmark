@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { HexColorPicker } from 'react-colorful'
-import { ArrowUpRight, Check, Plus, Upload, X } from 'lucide-react'
-import { Brand, BrandType, MAX_COLORS, MOTION_PRESETS, accentOf, primaryOf } from '@/lib/brand'
-import { isHex } from '@/lib/color'
+import { ArrowUpRight, Check, Plus, Shuffle, Upload, X } from 'lucide-react'
+import { Brand, BrandType, MAX_COLORS, MOTION_PRESETS, accentOf, primaryOf, resolveBg } from '@/lib/brand'
+import { INK, contrastOn, isHex } from '@/lib/color'
+import { Page, PageTemplate, hasEffect, pageLabel } from '@/lib/deck'
+import { EFFECTS, EFFECT_INFO, Effect, effectPng, effectVideo, newEffect, save } from '@/lib/effects'
 import { PAIRINGS, loadFont } from '@/lib/fonts'
 import { parseJustMyTypeLink } from '@/lib/justmytype'
 import { MOTION_LABELS } from '@/lib/shaders'
@@ -13,7 +15,9 @@ import { logoUrl } from '@/lib/svg'
 import type { DeckActions } from '@/lib/useDeck'
 import { cn } from '@/lib/utils'
 import type { Panel } from './DeckEditor'
+import { EffectStill, shotFor } from './LogoEffect'
 import { MotionStill } from './ShaderCanvas'
+import { logoIn, secondInk } from './slideKit'
 import { EASE, IconButton, SPRING, useDismiss } from './ui'
 
 interface DockProps {
@@ -22,7 +26,10 @@ interface DockProps {
     panel: Panel | null
     onPanel: (panel: Panel | null) => void
     onLogoFile: (file: File) => void
-    onAddMotionPage: () => void
+    /** The page being looked at: logo effects go on it. */
+    page: Page | undefined
+    onAddPage: (template: PageTemplate, patch?: Partial<Page>) => void
+    onError: (message: string) => void
 }
 
 // ── Colours ───────────────────────────────────────────────
@@ -211,9 +218,144 @@ function TypePanel({ brand, deck }: Pick<DockProps, 'brand' | 'deck'>) {
     )
 }
 
-// ── Motion ────────────────────────────────────────────────
+// ── Effects ───────────────────────────────────────────────
 
-function MotionPanel({ brand, deck, onAddMotionPage }: Pick<DockProps, 'brand' | 'deck' | 'onAddMotionPage'>) {
+/** What a downloaded video runs for. */
+const SECONDS = 6
+
+const SLIDERS = [
+    { key: 'amount', label: 'Strength', min: 0, max: 1, step: 0.01, show: (v: number) => `${Math.round(v * 100)}%` },
+    { key: 'scale', label: 'Size', min: 0, max: 1, step: 0.01, show: (v: number) => `${Math.round(v * 100)}%` },
+    { key: 'speed', label: 'Speed', min: 0, max: 3, step: 0.1, show: (v: number) => (v ? `${v.toFixed(1)}×` : 'Still') },
+] as const
+
+const LABELS = new Set(EFFECTS.map((id) => EFFECT_INFO[id].label))
+
+function LogoEffectsPanel({ brand, deck, page, onAddPage, onError }: Pick<DockProps, 'brand' | 'deck' | 'page' | 'onAddPage' | 'onError'>) {
+    const [saving, setSaving] = useState<{ what: 'png' | 'video'; done: number } | null>(null)
+    const target = page && hasEffect(page.kind) ? page : null
+    const effect = target?.effect
+    const ink = contrastOn(INK)
+    const size = logoIn(brand, 74, 42)
+    const swatch = { svg: brand.logo.svg, ink, second: secondInk(brand, INK, ink), background: INK, box: { x: 0.5, y: 0.28, w: size.w / 100, h: size.h / 100 } }
+
+    const apply = (next: Effect | undefined) => {
+        if (!target) {
+            if (next) onAddPage('effect', { effect: next, title: EFFECT_INFO[next.id].label })
+            return
+        }
+        // A caption that names the effect keeps naming it.
+        const named = next && target.title && LABELS.has(target.title)
+        deck.patchPage(target.id, { effect: next, ...(named && { title: EFFECT_INFO[next.id].label }) })
+    }
+
+    const shuffle = () => {
+        const others = EFFECTS.filter((id) => id !== effect?.id)
+        const id = others[Math.floor(Math.random() * others.length)]
+        const near = (v: number) => Math.min(1, Math.max(0.15, v + (Math.random() - 0.5) * 0.6))
+        const base = newEffect(id)
+        apply({ ...base, amount: near(base.amount), scale: near(base.scale) })
+    }
+
+    const download = async (what: 'png' | 'video') => {
+        if (!target || !effect || saving) return
+        setSaving({ what, done: 0 })
+        const shot = shotFor(target, brand, effect)
+        const name = `${brand.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'logo'}-${effect.id}`
+        try {
+            if (what === 'png') {
+                save(await effectPng(shot), `${name}.png`)
+            } else {
+                const { blob, ext } = await effectVideo({ ...shot, background: resolveBg(brand, target.bg) }, SECONDS, (done) => setSaving({ what, done }))
+                save(blob, `${name}.${ext}`)
+            }
+        } catch {
+            onError(what === 'png' ? 'That image couldn’t be made. Try again.' : 'This browser can’t record video. Try Chrome or Safari.')
+        } finally {
+            setSaving(null)
+        }
+    }
+
+    return (
+        <div>
+            <p className="text-[13px] leading-relaxed text-neutral-600">
+                {target ? <>On page {'“'}{pageLabel(target)}{'”'}. Pick one, then tune it.</> : 'This page can’t carry an effect. Pick one to add a page with it.'}
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-2.5">
+                {EFFECTS.map((id) => {
+                    const selected = effect?.id === id
+                    return (
+                        <button
+                            key={id}
+                            type="button"
+                            aria-pressed={selected}
+                            // Pressing the one that's on takes it off.
+                            onClick={() => apply(selected ? undefined : newEffect(id))}
+                            className="group/fx text-left active:scale-[0.97] transition-transform duration-200"
+                        >
+                            <EffectStill
+                                className={cn('aspect-video rounded-[3px] ring-1', selected ? 'ring-2 ring-black ring-offset-2' : 'ring-black/15 group-hover/fx:ring-black')}
+                                shot={{ ...swatch, effect: { ...newEffect(id), scale: Math.min(1, newEffect(id).scale + 0.2) } }}
+                            />
+                            <span className={cn('mt-1.5 block text-[12px]', selected ? 'text-black' : 'text-neutral-600')}>{EFFECT_INFO[id].label}</span>
+                        </button>
+                    )
+                })}
+            </div>
+            <div className="mt-4 flex gap-1.5">
+                <button type="button" onClick={shuffle} className="btn flex-1"><Shuffle size={13} /> Shuffle</button>
+                {effect && <button type="button" onClick={() => apply(undefined)} className="btn flex-1">Remove</button>}
+            </div>
+
+            {effect && (
+                <>
+                    <div className="mt-5 space-y-3">
+                        {SLIDERS.map(({ key, label, min, max, step, show }) => (
+                            <label key={key} className="flex items-center gap-4 text-[13px]">
+                                <span className="w-14">{label}</span>
+                                <input
+                                    type="range"
+                                    min={min}
+                                    max={max}
+                                    step={step}
+                                    value={effect[key]}
+                                    onChange={(e) => apply({ ...effect, [key]: Number(e.target.value) })}
+                                    className="thin-range min-w-0 flex-1"
+                                />
+                                <span className="w-10 text-right font-mono text-[12px]">{show(effect[key])}</span>
+                            </label>
+                        ))}
+                    </div>
+                    <div className="mt-6 border-t border-black/15 pt-4">
+                        <p className="text-[13px] leading-relaxed text-neutral-600">Use it anywhere: a transparent 4K image, or {SECONDS} seconds of video.</p>
+                        <div className="mt-3 flex gap-1.5">
+                            <button type="button" disabled={!!saving} onClick={() => download('png')} className="btn flex-1">{saving?.what === 'png' ? 'Saving' : 'PNG'}</button>
+                            <button type="button" disabled={!!saving} onClick={() => download('video')} className="btn flex-1">{saving?.what === 'video' ? `${Math.round(saving.done * 100)}%` : 'Video'}</button>
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    )
+}
+
+function EffectsPanel(props: Pick<DockProps, 'brand' | 'deck' | 'page' | 'onAddPage' | 'onError'>) {
+    const [side, setSide] = useState<'logo' | 'background'>('logo')
+    return (
+        <div>
+            <div role="radiogroup" aria-label="What to put effects on" className="mb-4 flex rounded-md border border-black/15 p-0.5 font-mono text-[12px]">
+                {(['logo', 'background'] as const).map((s) => (
+                    <button key={s} type="button" role="radio" aria-checked={s === side} onClick={() => setSide(s)} className={cn('flex-1 rounded py-1.5', s === side ? 'bg-black text-white' : 'text-neutral-600 hover:text-black')}>
+                        {s === 'logo' ? 'On the logo' : 'Behind it'}
+                    </button>
+                ))}
+            </div>
+            {side === 'logo' ? <LogoEffectsPanel {...props} /> : <MotionPanel {...props} />}
+        </div>
+    )
+}
+
+function MotionPanel({ brand, deck, onAddPage }: Pick<DockProps, 'brand' | 'deck' | 'onAddPage'>) {
     const a = primaryOf(brand)
     const b = accentOf(brand)
     const texture = brand.motion.texture ?? 'smooth'
@@ -271,7 +413,7 @@ function MotionPanel({ brand, deck, onAddMotionPage }: Pick<DockProps, 'brand' |
             </label>
             <button
                 type="button"
-                onClick={onAddMotionPage}
+                onClick={() => onAddPage('motion')}
                 className="btn mt-5 w-full"
             >
                 Add a motion page
@@ -334,15 +476,15 @@ const TABS: { id: Panel; label: string }[] = [
     { id: 'logo', label: 'Logo' },
     { id: 'colors', label: 'Colours' },
     { id: 'type', label: 'Type' },
-    { id: 'motion', label: 'Motion' },
+    { id: 'effects', label: 'Effects' },
 ]
 
-function PanelBody({ panel, brand, deck, onLogoFile, onAddMotionPage }: Omit<DockProps, 'panel' | 'onPanel'> & { panel: Panel }) {
+function PanelBody({ panel, brand, deck, page, onLogoFile, onAddPage, onError }: Omit<DockProps, 'panel' | 'onPanel'> & { panel: Panel }) {
     switch (panel) {
         case 'logo': return <LogoPanel brand={brand} deck={deck} onLogoFile={onLogoFile} />
         case 'colors': return <ColorsPanel brand={brand} deck={deck} />
         case 'type': return <TypePanel brand={brand} deck={deck} />
-        case 'motion': return <MotionPanel brand={brand} deck={deck} onAddMotionPage={onAddMotionPage} />
+        case 'effects': return <EffectsPanel brand={brand} deck={deck} page={page} onAddPage={onAddPage} onError={onError} />
     }
 }
 
@@ -365,8 +507,8 @@ function Tabs({ panel, onPick }: { panel: Panel | null; onPick: (panel: Panel) =
     )
 }
 
-/** The brand controls: logo, colours, type, motion. Whatever changes here
- *  changes on every page. A fixed pane beside the deck. */
+/** The brand controls: logo, colours, type, effects. Whatever changes here
+ *  changes on every page, bar logo effects, which go on one. A fixed pane beside the deck. */
 export function Inspector({ panel, onPanel, ...rest }: DockProps) {
     const at = panel ?? 'colors'
     return (

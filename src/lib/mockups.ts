@@ -1,6 +1,7 @@
 import { Brand, accentOf, primaryOf } from './brand'
 import { INK, PAPER, contrastOn, mix } from './color'
 import { whenFontReady } from './fonts'
+import { track } from './pending'
 import { logoUrl, svgAspect } from './svg'
 
 /**
@@ -279,7 +280,7 @@ async function paint(scene: Scene, l: Look, brand: Brand): Promise<HTMLCanvasEle
 }
 
 const done = new Map<string, HTMLCanvasElement>()
-const pending = new Map<string, Promise<void>>()
+const pending = new Set<string>()
 /** Tried and couldn't — not worth asking for again on every render. */
 const failed = new Set<string>()
 const listeners = new Set<() => void>()
@@ -309,7 +310,8 @@ export function requestMockup(scene: Scene, brand: Brand) {
         accent: accentOf(brand),
         font: `"${brand.type?.heading.family ?? 'Host Grotesk'}", system-ui, sans-serif`,
     }
-    pending.set(key, paint(scene, look, brand).then(
+    pending.add(key)
+    track(paint(scene, look, brand).then(
         (canvas) => {
             // Dragging through a colour picker leaves a trail of these.
             if (done.size > 40) for (const old of [...done.keys()].slice(0, 20)) done.delete(old)
@@ -323,9 +325,4 @@ export function requestMockup(scene: Scene, brand: Brand) {
         pending.delete(key)
         listeners.forEach((l) => l())
     }))
-}
-
-/** Resolves once nothing is being painted — an export waits for this. */
-export async function mockupsSettled() {
-    while (pending.size) await Promise.all(pending.values())
 }

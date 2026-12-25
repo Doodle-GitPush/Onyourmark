@@ -3,7 +3,7 @@
 import React from 'react'
 import { motion } from 'motion/react'
 import {
-    AlignLeft, Ban, Box, BrickWall, Crop, Flag, Grid2x2, Grid3x3, Hexagon, LayoutGrid, Palette, PanelTop, Ruler, Scan, Share2, Shirt, Smartphone, Sparkles, Spline, Type, Waves,
+    AlignLeft, Ban, Blocks, Box, BrickWall, Crop, Flag, Grid2x2, Grid3x3, Hexagon, LayoutGrid, Palette, PanelTop, Ruler, Scan, Share2, Shirt, Smartphone, Sparkles, Spline, Type, Wand2, Waves,
 } from 'lucide-react'
 import { PageTemplate, TEMPLATES } from '@/lib/deck'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,8 @@ const ICONS: Record<PageTemplate, React.ComponentType<{ size?: number; strokeWid
     app: Smartphone,
     social: Share2,
     closing: Flag,
+    effect: Wand2,
+    effects: Blocks,
     clearspace: Scan,
     palette: Palette,
     type: Type,
